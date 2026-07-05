@@ -215,3 +215,24 @@ bool ir_decode_kaseikyo(const uint32_t *t, uint32_t n, ir_message_t *out) {
     out->repeat   = false;
     return true;
 }
+
+// Fixed order: most-constrained first. NECext is the catch-all for any
+// NEC-timed 32-bit frame, so NEC (which contains it) runs first.
+static bool (*const k_decoders[])(const uint32_t *, uint32_t, ir_message_t *) = {
+    ir_decode_nec, ir_decode_samsung32, ir_decode_kaseikyo,
+    ir_decode_rc6, ir_decode_rc5, ir_decode_sirc, ir_decode_rca,
+};
+#define K_NUM_DECODERS (sizeof k_decoders / sizeof k_decoders[0])
+
+bool ir_decode(const uint32_t *t, uint32_t n, ir_message_t *out) {
+    for (unsigned i = 0; i < K_NUM_DECODERS; i++)
+        if (k_decoders[i](t, n, out)) return true;
+    return false;
+}
+
+uint32_t ir_decode_all(const uint32_t *t, uint32_t n, ir_message_t *out, uint32_t max) {
+    uint32_t k = 0;
+    for (unsigned i = 0; i < K_NUM_DECODERS && k < max; i++)
+        if (k_decoders[i](t, n, &out[k])) k++;
+    return k;
+}

@@ -19,3 +19,11 @@ add_test(NAME ir_manchester COMMAND test_ir_manchester)
 add_executable(test_ir_kaseikyo test_ir_kaseikyo.c ${SRC}/ir/ir_decode.c ${SRC}/ir/ir_encode.c ${SRC}/ir/ir_protocols.c)
 target_include_directories(test_ir_kaseikyo PRIVATE ${SRC}/ir ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME ir_kaseikyo COMMAND test_ir_kaseikyo)
+
+add_executable(test_ir_dispatch test_ir_dispatch.c ${SRC}/ir/ir_decode.c ${SRC}/ir/ir_encode.c ${SRC}/ir/ir_protocols.c)
+target_include_directories(test_ir_dispatch PRIVATE ${SRC}/ir ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME ir_dispatch COMMAND test_ir_dispatch)
+
+add_executable(test_ir_frame test_ir_frame.c ${SRC}/ir/ir_frame.c ${SRC}/ir/ir_decode.c ${SRC}/ir/ir_encode.c ${SRC}/ir/ir_protocols.c)
+target_include_directories(test_ir_frame PRIVATE ${SRC}/ir ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME ir_frame COMMAND test_ir_frame)
