@@ -31,11 +31,17 @@ add_executable(wiliir
     src/leds/led_color.c
     src/leds/ws2812_driver.c
     src/ui/lvgl_port.c
+    src/ir/ir_protocols.c
+    src/ir/ir_decode.c
+    src/ir/ir_encode.c
+    src/ir/ir_frame.c
+    src/ir/ir_capture.c
     third_party/segger_rtt/SEGGER_RTT.c
     third_party/segger_rtt/SEGGER_RTT_printf.c
 )
-target_include_directories(wiliir PRIVATE src third_party/segger_rtt)
+target_include_directories(wiliir PRIVATE src src/ir third_party/segger_rtt)
 pico_generate_pio_header(wiliir ${CMAKE_CURRENT_LIST_DIR}/src/leds/ws2812.pio)
+pico_generate_pio_header(wiliir ${CMAKE_CURRENT_LIST_DIR}/src/ir/ir_capture.pio)
 # 4KB RTT up-buffer so boot diagnostics survive until tools/rtt.ps1 attaches.
 target_compile_definitions(wiliir PRIVATE BUFFER_SIZE_UP=4096)
 target_link_libraries(wiliir
