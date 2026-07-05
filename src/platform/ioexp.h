@@ -31,4 +31,8 @@ void ioexp_antenna(uint8_t sel);   // route one of ANT_* (drives V1_1/V2_1)
 // Off at power-on and after ioexp_init(); pdm_capture_init() turns it on and
 // waits ~50 ms for the mics to settle. Preserves the antenna-select bits.
 void ioexp_mic_pwr(bool on);
+// IR_PWR (P2 bit 0, active-high): power rail for the IR receiver (and possibly
+// the TX LED driver). Off at power-on and after ioexp_init(); ir_capture_init()
+// turns it on. Pin table: sensorview ioexp_pcal6524.h (IOEXP_IR_PWR = P2_0).
+void ioexp_ir_pwr(bool on);
 #endif

@@ -2,6 +2,7 @@
 #include "ir/ir_capture.h"
 #include "platform/board.h"
 #include "platform/diag.h"
+#include "platform/ioexp.h"
 #include "hardware/pio.h"
 #include "hardware/dma.h"
 #include "hardware/timer.h"
@@ -20,6 +21,10 @@ static ir_frame_builder_t s_fb;
 static uint64_t s_last_edge_us;
 
 void ir_capture_init(void) {
+    // Power the IR rail (feeds the IR receiver, and possibly the TX LED
+    // driver) — gated behind the PCAL6524 (P2_0), off at power-on. Owned
+    // here the way pdm_capture_init owns MIC_PWR.
+    ioexp_ir_pwr(true);
     s_offset = pio_add_program(s_pio, &ir_capture_program);
     s_sm = pio_claim_unused_sm(s_pio, true);
     ir_capture_program_init(s_pio, s_sm, s_offset, PIN_IR_RX);
@@ -41,6 +46,13 @@ void ir_capture_start(void) {
     s_last_edge_us = time_us_64();
     pio_sm_clear_fifos(s_pio, s_sm);
     pio_sm_restart(s_pio, s_sm);
+    // Restart does NOT reset the PC or scratch X: after a stop the SM sits
+    // mid-loop (usually high_loop, counting idle), so re-enabling it would
+    // emit a stale HIGH duration first and shift every mark/space label by
+    // one (seen on hardware: bogus ~22 ms leading "mark" on every capture
+    // after the first). Jump to the program start so measurement begins
+    // fresh in the low-first order s_next_is_low assumes.
+    pio_sm_exec(s_pio, s_sm, pio_encode_jmp(s_offset));
     dma_channel_set_write_addr(s_dma, s_ring, false);
     // 0xFFFFFFFF trans_count = RP2350 ENDLESS mode; progress comes from
     // write_addr (transfer_count does not decrement in this mode).

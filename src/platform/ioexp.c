@@ -27,10 +27,13 @@
 // verified). The CC1101 MISO direction is handled on the RP2350 side: the spi_bus
 // arbiter switches GPIO8 between DC output and SPI RX input per transaction.
 #define P0_OUT    0xF0
-#define P2_OUT    0x00
+
+// Shadow of the Port-2 output byte. Default matches ioexp_init(): IR power OFF.
+#define P2_IR_PWR 0x01  // P2 bit 0, active-high IR power (pin table: sensorview ioexp_pcal6524.h)
+static uint8_t s_p2 = 0x00;
 
 static void write_outputs(uint8_t p0, uint8_t p1) {
-    uint8_t out[4] = { REG_OUTPUT0, p0, p1, P2_OUT };
+    uint8_t out[4] = { REG_OUTPUT0, p0, p1, s_p2 };
     i2c_write_blocking(IOEXP_I2C, IOEXP_ADDR, out, 4, false);
 }
 
@@ -56,11 +59,18 @@ void ioexp_mic_pwr(bool on) {
     DIAG("ioexp: MIC_PWR (P1_7) -> %d\n", on ? 1 : 0);
 }
 
+void ioexp_ir_pwr(bool on) {
+    s_p2 = on ? (uint8_t)(s_p2 | P2_IR_PWR) : (uint8_t)(s_p2 & (uint8_t)~P2_IR_PWR);
+    write_outputs(P0_OUT, s_p1);
+    DIAG("ioexp: IR_PWR (P2_0) -> %d\n", on ? 1 : 0);
+}
+
 bool ioexp_init(void) {
     // Default to the CC1101 + 433 MHz antenna (keeps the CC1101 on SPI1 for
     // cc1101_init); main() then auto-selects the antenna per band.
     s_p1 = (uint8_t)(P1_BASE | ant_bits(ANT_CC1101_433));   // mic power OFF
-    uint8_t out[4] = { REG_OUTPUT0, P0_OUT, s_p1, P2_OUT };
+    s_p2 = 0x00;                                            // IR power OFF
+    uint8_t out[4] = { REG_OUTPUT0, P0_OUT, s_p1, s_p2 };
     uint8_t cfg[4] = { REG_CONFIG0, 0x00, 0x00, 0x04 };   // all output except MCLR (P2_2)
     // Outputs FIRST, then directions (glitch-free: a pin drives its latched value
     // only when its direction flips to output; keeps SCREEN_NRST from pulsing low).
