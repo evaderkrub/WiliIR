@@ -121,10 +121,10 @@ carrier). No `gpio_set_outover` inversion is needed anywhere:
 
 ## Recommended next physical-access step
 
-Both hardware unknowns from spec §11 are retired: the receiver's polarity/
+The two IR-relevant unknowns from spec §11 (TSOP receiver behavior, pio2 SM/instruction budget) are retired: the receiver's polarity/
 idle-level assumption is confirmed correct, and the loopback self-test
 proves the full encode→TX→optical→RX→capture→decode path for all 10
-protocol variants. Nothing here blocks Plan 1's exit criteria.
+protocol variants. Plan 1's loopback-verifiable exit criteria are met; the one remaining open criterion is real-remote golden fixture + live real-remote decode check (pending a human with physical remotes).
 
 The one remaining item that needs a human with physical remotes (not a
 blocker, a coverage improvement — captured for whoever next has the board in

@@ -1,7 +1,7 @@
 # WiliIR — agent orientation
 
 Bare-metal FreeWili 2 (RP2350B) firmware: an IR receive/decode/transmit
-toolset (Plan 1, done) growing into a USB thumb-drive `.ir` database (Plan 2)
+toolset (Plan 1: TX→RX loopback verified, 10/10 protocols; real-remote golden fixture pending) growing into a USB thumb-drive `.ir` database (Plan 2)
 and an LVGL universal-remote UI (Plan 3).
 
 Read [`docs/superpowers/specs/2026-07-05-wiliir-ir-toolset-design.md`](docs/superpowers/specs/2026-07-05-wiliir-ir-toolset-design.md)
