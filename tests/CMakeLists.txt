@@ -1,0 +1,9 @@
+cmake_minimum_required(VERSION 3.13)
+project(wiliir_tests C)
+set(CMAKE_C_STANDARD 11)
+enable_testing()
+set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+
+add_executable(test_ir_nec test_ir_nec.c ${SRC}/ir/ir_decode.c ${SRC}/ir/ir_encode.c ${SRC}/ir/ir_protocols.c)
+target_include_directories(test_ir_nec PRIVATE ${SRC}/ir ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME ir_nec COMMAND test_ir_nec)
