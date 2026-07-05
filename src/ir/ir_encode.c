@@ -114,6 +114,11 @@ static uint32_t enc_rc6(const ir_message_t *m, uint32_t *t, uint32_t max) {
     return merge_halves(hb, 44, 444, t, &n, max);
 }
 
+static uint32_t enc_kaseikyo(const ir_message_t *m, uint32_t *t, uint32_t max) {
+    uint64_t v = (m->address & 0xFFFFFFu) | ((uint64_t)(m->command & 0xFFFFFFu) << 24);
+    return enc_pd(t, max, 3456, 1728, 432, 432, 1296, v, 48, 432);
+}
+
 uint32_t ir_encode(const ir_message_t *msg, uint32_t *t, uint32_t max) {
     switch (msg->protocol) {
     case IR_PROTO_NEC:
@@ -125,6 +130,7 @@ uint32_t ir_encode(const ir_message_t *msg, uint32_t *t, uint32_t max) {
     case IR_PROTO_RCA:       return enc_rca(msg, t, max);
     case IR_PROTO_RC5:       return enc_rc5(msg, t, max);
     case IR_PROTO_RC6:       return enc_rc6(msg, t, max);
+    case IR_PROTO_KASEIKYO:  return enc_kaseikyo(msg, t, max);
     default:                 return 0;   // remaining protocols land in Tasks 4-5
     }
 }

@@ -202,3 +202,16 @@ bool ir_decode_rc6(const uint32_t *t, uint32_t n, ir_message_t *out) {
     out->repeat   = false;
     return true;
 }
+
+bool ir_decode_kaseikyo(const uint32_t *t, uint32_t n, ir_message_t *out) {
+    if (n < 99) return false;
+    if (!ir_match_us(t[0], 3456) || !ir_match_us(t[1], 1728)) return false;
+    uint64_t v;
+    if (!pd_bits(t + 2, n - 2, 48, 432, 432, 1296, true, &v)) return false;
+    if (!ir_match_us(t[98], 432)) return false;             // stop mark
+    out->protocol = IR_PROTO_KASEIKYO;
+    out->address  = (uint32_t)(v & 0xFFFFFFu);
+    out->command  = (uint32_t)(v >> 24);
+    out->repeat   = false;
+    return true;
+}
