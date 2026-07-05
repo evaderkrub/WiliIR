@@ -50,6 +50,9 @@ bool ir_tx_send(const uint32_t *durs_us, uint32_t n, uint32_t carrier_hz) {
 
 void ir_tx_stop(void) {
     dma_channel_abort(s_dma);
+    pio_sm_set_enabled(s_pio, s_sm, false);   // halt mid-segment execution
     pio_sm_clear_fifos(s_pio, s_sm);
-    pio_sm_exec(s_pio, s_sm, pio_encode_set(pio_pins, 0));
+    pio_sm_exec(s_pio, s_sm, pio_encode_set(pio_pins, 0));          // pin low
+    pio_sm_exec(s_pio, s_sm, pio_encode_jmp(s_offset));             // PC -> program start
+    pio_sm_set_enabled(s_pio, s_sm, true);    // re-enable; stalls on `out` (FIFO empty), pin stays low
 }

@@ -12,7 +12,10 @@ void ir_tx_set_carrier(uint32_t hz);        // 36000/38000/40000/56000 typical
 bool ir_tx_send(const uint32_t *durs_us, uint32_t n, uint32_t carrier_hz);
 // True while DMA or the PIO FIFO still holds words. NOTE: goes false while
 // the final word is still playing — allow a frame-length settle before
-// re-arming capture (the loopback test waits for the RX gap instead).
+// re-arming capture (the loopback test waits for the RX gap instead), and a
+// follow-up send with a different carrier_hz during that window retunes the
+// divider under the tail. Allow a frame-length settle before re-sending at a
+// new carrier.
 bool ir_tx_busy(void);
 void ir_tx_stop(void);                      // abort + force pin low
 #endif
