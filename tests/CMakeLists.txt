@@ -7,3 +7,7 @@ set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
 add_executable(test_ir_nec test_ir_nec.c ${SRC}/ir/ir_decode.c ${SRC}/ir/ir_encode.c ${SRC}/ir/ir_protocols.c)
 target_include_directories(test_ir_nec PRIVATE ${SRC}/ir ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME ir_nec COMMAND test_ir_nec)
+
+add_executable(test_ir_pd test_ir_pd.c ${SRC}/ir/ir_decode.c ${SRC}/ir/ir_encode.c ${SRC}/ir/ir_protocols.c)
+target_include_directories(test_ir_pd PRIVATE ${SRC}/ir ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME ir_pd COMMAND test_ir_pd)

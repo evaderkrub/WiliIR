@@ -26,7 +26,7 @@ static bool pd_bits(const uint32_t *t, uint32_t n, uint32_t n_bits,
 
 // Pulse-width bits: mark width selects the bit, constant separator space.
 // Consumes 2*n_bits - 1 entries (no space after the final mark).
-static __attribute__((unused)) bool pw_bits(const uint32_t *t, uint32_t n, uint32_t n_bits,
+static bool pw_bits(const uint32_t *t, uint32_t n, uint32_t n_bits,
                     uint32_t mark0, uint32_t mark1, uint32_t space,
                     uint64_t *out) {
     if (n < 2u * n_bits - 1u) return false;
@@ -65,5 +65,54 @@ bool ir_decode_nec(const uint32_t *t, uint32_t n, ir_message_t *out) {
         out->address = (uint32_t)(v & 0xFFFFu);
         out->command = (uint32_t)((v >> 16) & 0xFFFFu);
     }
+    return true;
+}
+
+bool ir_decode_samsung32(const uint32_t *t, uint32_t n, ir_message_t *out) {
+    if (n < 67) return false;
+    if (!ir_match_us(t[0], 4500) || !ir_match_us(t[1], 4500)) return false;
+    uint64_t v;
+    if (!pd_bits(t + 2, n - 2, 32, 550, 550, 1650, true, &v)) return false;
+    if (!ir_match_us(t[66], 550)) return false;             // stop mark
+    uint8_t a1 = (uint8_t)v, a2 = (uint8_t)(v >> 8);
+    uint8_t c = (uint8_t)(v >> 16), nc = (uint8_t)(v >> 24);
+    if (a1 != a2 || (uint8_t)(c ^ nc) != 0xFF) return false;
+    out->protocol = IR_PROTO_SAMSUNG32;
+    out->address = a1; out->command = c; out->repeat = false;
+    return true;
+}
+
+bool ir_decode_sirc(const uint32_t *t, uint32_t n, ir_message_t *out) {
+    if (n < 25) return false;
+    if (!ir_match_us(t[0], 2400) || !ir_match_us(t[1], 600)) return false;
+    // Variant by exact edge count: 2 header + 2*bits - 1.
+    uint32_t bits;
+    ir_protocol_t proto;
+    if      (n == 25) { bits = 12; proto = IR_PROTO_SIRC;   }
+    else if (n == 31) { bits = 15; proto = IR_PROTO_SIRC15; }
+    else if (n == 41) { bits = 20; proto = IR_PROTO_SIRC20; }
+    else return false;
+    uint64_t v;
+    if (!pw_bits(t + 2, n - 2, bits, 600, 1200, 600, &v)) return false;
+    out->protocol = proto;
+    out->command  = (uint32_t)(v & 0x7Fu);                  // cmd7 first, LSB-first
+    out->address  = (uint32_t)(v >> 7);                     // addr5 / addr8 / addr13
+    out->repeat   = false;
+    return true;
+}
+
+bool ir_decode_rca(const uint32_t *t, uint32_t n, ir_message_t *out) {
+    if (n < 51) return false;
+    if (!ir_match_us(t[0], 4000) || !ir_match_us(t[1], 4000)) return false;
+    uint64_t v;
+    if (!pd_bits(t + 2, n - 2, 24, 500, 1000, 2000, false, &v)) return false;  // MSB-first
+    if (!ir_match_us(t[50], 500)) return false;             // stop mark
+    uint32_t a  = (uint32_t)((v >> 20) & 0xFu);
+    uint32_t c  = (uint32_t)((v >> 12) & 0xFFu);
+    uint32_t na = (uint32_t)((v >> 8)  & 0xFu);
+    uint32_t nc = (uint32_t)( v        & 0xFFu);
+    if ((a ^ na) != 0xFu || (c ^ nc) != 0xFFu) return false;
+    out->protocol = IR_PROTO_RCA;
+    out->address = a; out->command = c; out->repeat = false;
     return true;
 }

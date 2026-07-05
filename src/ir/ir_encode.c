@@ -37,10 +37,45 @@ static uint32_t enc_nec(const ir_message_t *m, uint32_t *t, uint32_t max) {
     return enc_pd(t, max, 9000, 4500, 560, 560, 1690, v, 32, 560);
 }
 
+static uint32_t enc_samsung32(const ir_message_t *m, uint32_t *t, uint32_t max) {
+    uint8_t a = (uint8_t)m->address, c = (uint8_t)m->command;
+    uint64_t v = a | ((uint64_t)a << 8) | ((uint64_t)c << 16) |
+                 ((uint64_t)(uint8_t)~c << 24);
+    return enc_pd(t, max, 4500, 4500, 550, 550, 1650, v, 32, 550);
+}
+
+static uint32_t enc_sirc(const ir_message_t *m, uint32_t *t, uint32_t max) {
+    uint32_t bits = m->protocol == IR_PROTO_SIRC ? 12 :
+                    m->protocol == IR_PROTO_SIRC15 ? 15 : 20;
+    uint64_t v = (m->command & 0x7Fu) | ((uint64_t)m->address << 7);
+    uint32_t n = 0;
+    emit(t, &n, max, 2400); emit(t, &n, max, 600);
+    for (uint32_t i = 0; i < bits && n != UINT32_MAX; i++) {
+        emit(t, &n, max, ((v >> i) & 1u) ? 1200 : 600);     // pulse-width mark
+        if (i + 1 < bits) emit(t, &n, max, 600);            // separator space
+    }
+    return n == UINT32_MAX ? 0 : n;
+}
+
+static uint32_t enc_rca(const ir_message_t *m, uint32_t *t, uint32_t max) {
+    uint32_t a = m->address & 0xFu, c = m->command & 0xFFu;
+    uint64_t v = ((uint64_t)a << 20) | ((uint64_t)c << 12) |
+                 ((uint64_t)(a ^ 0xFu) << 8) | (c ^ 0xFFu);
+    // enc_pd emits LSB-first; RCA is MSB-first, so pre-reverse the 24 bits.
+    uint64_t rv = 0;
+    for (uint32_t i = 0; i < 24; i++) if ((v >> i) & 1u) rv |= 1ull << (23 - i);
+    return enc_pd(t, max, 4000, 4000, 500, 1000, 2000, rv, 24, 500);
+}
+
 uint32_t ir_encode(const ir_message_t *msg, uint32_t *t, uint32_t max) {
     switch (msg->protocol) {
     case IR_PROTO_NEC:
     case IR_PROTO_NECEXT:    return enc_nec(msg, t, max);
-    default:                 return 0;   // remaining protocols land in Tasks 3-5
+    case IR_PROTO_SAMSUNG32: return enc_samsung32(msg, t, max);
+    case IR_PROTO_SIRC:
+    case IR_PROTO_SIRC15:
+    case IR_PROTO_SIRC20:    return enc_sirc(msg, t, max);
+    case IR_PROTO_RCA:       return enc_rca(msg, t, max);
+    default:                 return 0;   // remaining protocols land in Tasks 4-5
     }
 }
