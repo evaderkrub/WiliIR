@@ -11,3 +11,7 @@ add_test(NAME ir_nec COMMAND test_ir_nec)
 add_executable(test_ir_pd test_ir_pd.c ${SRC}/ir/ir_decode.c ${SRC}/ir/ir_encode.c ${SRC}/ir/ir_protocols.c)
 target_include_directories(test_ir_pd PRIVATE ${SRC}/ir ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME ir_pd COMMAND test_ir_pd)
+
+add_executable(test_ir_manchester test_ir_manchester.c ${SRC}/ir/ir_decode.c ${SRC}/ir/ir_encode.c ${SRC}/ir/ir_protocols.c)
+target_include_directories(test_ir_manchester PRIVATE ${SRC}/ir ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME ir_manchester COMMAND test_ir_manchester)

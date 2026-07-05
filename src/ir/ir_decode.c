@@ -116,3 +116,89 @@ bool ir_decode_rca(const uint32_t *t, uint32_t n, ir_message_t *out) {
     out->address = a; out->command = c; out->repeat = false;
     return true;
 }
+
+bool ir_decode_rc5(const uint32_t *t, uint32_t n, ir_message_t *out) {
+    if (n < 10 || n > 28) return false;
+    // Expand durations into 889us half-bit levels. Even index = mark.
+    // Prepend the invisible leading space half (S1's first half).
+    uint8_t hb[32]; uint32_t nh = 0;
+    hb[nh++] = 0;
+    for (uint32_t i = 0; i < n; i++) {
+        uint32_t units;
+        if (ir_match_us(t[i], 889)) units = 1;
+        else if (ir_match_us(t[i], 1778)) units = 2;
+        else return false;
+        uint8_t lvl = (i & 1u) ? 0 : 1;
+        for (uint32_t u = 0; u < units; u++) {
+            if (nh >= 32) return false;
+            hb[nh++] = lvl;
+        }
+    }
+    if (nh == 27) hb[nh++] = 0;      // final 0-bit's space half eaten by the gap
+    if (nh != 28) return false;
+    uint32_t bits = 0;
+    for (uint32_t b = 0; b < 14; b++) {
+        uint8_t h0 = hb[2*b], h1 = hb[2*b + 1];
+        if (h0 == 0 && h1 == 1)      bits = (bits << 1) | 1u;  // space->mark = 1
+        else if (h0 == 1 && h1 == 0) bits = (bits << 1);
+        else return false;
+    }
+    if (!(bits & (1u << 13))) return false;      // S1 must be 1
+    uint32_t s2 = (bits >> 12) & 1u;
+    out->protocol = IR_PROTO_RC5;
+    out->address  = (bits >> 6) & 0x1Fu;
+    out->command  = (bits & 0x3Fu) | ((s2 ^ 1u) << 6);   // RC5X extension bit
+    out->repeat   = false;                               // toggle (bit 11) ignored
+    return true;
+}
+
+// Read one RC6 Manchester bit of `width` half-units from hb at *idx.
+// Returns 1 / 0, or -1 on an invalid (non-uniform or same-level) cell.
+static int rc6_take_bit(const uint8_t *hb, uint32_t nh, uint32_t *idx, uint32_t width) {
+    if (*idx + 2u * width > nh) return -1;
+    uint8_t h0 = hb[*idx], h1 = hb[*idx + width];
+    for (uint32_t u = 1; u < width; u++)
+        if (hb[*idx + u] != h0 || hb[*idx + width + u] != h1) return -1;
+    *idx += 2u * width;
+    if (h0 == 1 && h1 == 0) return 1;            // mark->space = 1 (RC6 polarity)
+    if (h0 == 0 && h1 == 1) return 0;
+    return -1;
+}
+
+bool ir_decode_rc6(const uint32_t *t, uint32_t n, ir_message_t *out) {
+    if (n < 20) return false;
+    if (!ir_match_us(t[0], 2666) || !ir_match_us(t[1], 889)) return false;
+    // Expand the rest into 444us half-bit units (1..3 units per duration).
+    uint8_t hb[64]; uint32_t nh = 0;
+    for (uint32_t i = 2; i < n; i++) {
+        uint32_t units = 0;
+        for (uint32_t u = 1; u <= 3; u++)
+            if (ir_match_us(t[i], 444u * u)) { units = u; break; }
+        if (!units) return false;
+        uint8_t lvl = (i & 1u) ? 0 : 1;
+        for (uint32_t u = 0; u < units; u++) {
+            if (nh >= 64) return false;
+            hb[nh++] = lvl;
+        }
+    }
+    // start(2) + mode(6) + toggle(4) + data(32) = 44 units; trailing space
+    // half of a final 0-bit is eaten by the gap.
+    if (nh == 43) hb[nh++] = 0;
+    if (nh != 44) return false;
+    uint32_t idx = 0;
+    if (rc6_take_bit(hb, nh, &idx, 1) != 1) return false;         // start bit = 1
+    for (int i = 0; i < 3; i++)
+        if (rc6_take_bit(hb, nh, &idx, 1) != 0) return false;     // mode 000
+    if (rc6_take_bit(hb, nh, &idx, 2) < 0) return false;          // toggle, ignored
+    uint32_t v = 0;
+    for (int i = 0; i < 16; i++) {
+        int b = rc6_take_bit(hb, nh, &idx, 1);
+        if (b < 0) return false;
+        v = (v << 1) | (uint32_t)b;                               // MSB-first
+    }
+    out->protocol = IR_PROTO_RC6;
+    out->address  = (v >> 8) & 0xFFu;
+    out->command  = v & 0xFFu;
+    out->repeat   = false;
+    return true;
+}
