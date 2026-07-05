@@ -182,7 +182,7 @@ bool ir_decode_rc6(const uint32_t *t, uint32_t n, ir_message_t *out) {
         }
     }
     // start(2) + mode(6) + toggle(4) + data(32) = 44 units; trailing space
-    // half of a final 0-bit is eaten by the gap.
+    // half of a final 1-bit (mark->space) is eaten by the gap.
     if (nh == 43) hb[nh++] = 0;
     if (nh != 44) return false;
     uint32_t idx = 0;

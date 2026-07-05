@@ -49,6 +49,17 @@ feeding the whole IR section.
 RTT confirms: `ioexp: IR_PWR (P2_0) -> 1` at boot, and the receiver
 immediately came alive.
 
+**No explicit settle delay:** `ir_capture_init()` calls `ioexp_ir_pwr(true)`
+and immediately proceeds to claim the PIO SM + DMA channel — there is no
+`sleep_ms()` between powering the rail and arming capture. This has worked
+on this board only because `main()` brings up the display and LVGL (tens of
+milliseconds of I2C/SPI traffic) *before* calling `ir_capture_init()`, which
+incidentally gives the rail time to stabilize. Anyone reusing this driver in
+a context where `ir_capture_init()` runs earlier in boot (e.g. a minimal
+harvest test harness with no display bring-up first) should add an explicit
+settle delay after `ioexp_ir_pwr(true)` rather than depend on that ordering.
+See `docs/harvest.md` for the harvest-side callout.
+
 ## Root cause 2: capture SM restart resumed mid-program (stale first word)
 
 With power fixed, the run was 1/10: NEC (the very first capture after
@@ -108,11 +119,22 @@ carrier). No `gpio_set_outover` inversion is needed anywhere:
 - Repeated capture start/stop cycles work (10 back-to-back cases) after
   the PC-reset fix.
 
-## Pending (needs a human with physical remotes)
+## Recommended next physical-access step
 
-- Task 9 Step 4: real-remote fixtures. With the live-decode loop running,
-  press 2-3 buttons on real remotes (TV, soundbar, AC), copy one full RAW
-  duration line per remote from RTT into `tests/ir_synth.h` as
+Both hardware unknowns from spec §11 are retired: the receiver's polarity/
+idle-level assumption is confirmed correct, and the loopback self-test
+proves the full encode→TX→optical→RX→capture→decode path for all 10
+protocol variants. Nothing here blocks Plan 1's exit criteria.
+
+The one remaining item that needs a human with physical remotes (not a
+blocker, a coverage improvement — captured for whoever next has the board in
+hand):
+
+- **Real-remote golden fixtures.** With the live-decode loop running, press
+  2-3 buttons on real remotes (TV, soundbar, AC), copy one full RAW duration
+  line per remote from RTT into `tests/ir_synth.h` as
   `static const uint32_t fixture_<name>[]` arrays, add golden decode
-  assertions to the matching protocol tests, re-run `tools/test.ps1`.
-  Skipped in this session — requires a human pressing buttons.
+  assertions to the matching protocol tests, re-run `tools/test.ps1`. All 7
+  host test binaries currently pass on synthetic timing fixtures only; this
+  step adds real-world jitter coverage on top. Skipped so far — requires a
+  human pressing buttons on real remotes near the board.

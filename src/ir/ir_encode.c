@@ -131,6 +131,6 @@ uint32_t ir_encode(const ir_message_t *msg, uint32_t *t, uint32_t max) {
     case IR_PROTO_RC5:       return enc_rc5(msg, t, max);
     case IR_PROTO_RC6:       return enc_rc6(msg, t, max);
     case IR_PROTO_KASEIKYO:  return enc_kaseikyo(msg, t, max);
-    default:                 return 0;   // remaining protocols land in Tasks 4-5
+    default:                 return 0;   // unknown/unsupported protocol
     }
 }
