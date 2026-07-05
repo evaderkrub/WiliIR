@@ -16,7 +16,7 @@ foreach ($p in @($NinjaExe, $GccExe)) {
 
 # Repo root is the parent of this tools/ dir.
 $RepoRoot  = Split-Path -Parent $PSScriptRoot
-$BuildDir  = Join-Path $RepoRoot "build-tests"
+$BuildDir  = "C:/buildfiles/wiliir-tests"
 
 cmake -S "$RepoRoot/tests" -B $BuildDir -G Ninja `
     -DCMAKE_C_COMPILER="$GccExe" `
