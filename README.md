@@ -106,10 +106,10 @@ which is why unknown protocols are first-class citizens everywhere.
 
 Full design spec:
 [`docs/superpowers/specs/2026-07-05-wiliir-ir-toolset-design.md`](docs/superpowers/specs/2026-07-05-wiliir-ir-toolset-design.md).
-The hardware-facing modules were built to the author's FreeWili 2
-board-support-package (wilibsp) convention from day one and have been
-harvested into it as `bsp/ir/` and `bsp/usbhost/` — see
-[`docs/harvest.md`](docs/harvest.md).
+The hardware-facing modules were built to the
+[wilibsp](https://github.com/evaderkrub/wilibsp) board-support-package
+convention from day one and have been harvested into it as `bsp/ir/` and
+`bsp/usbhost/` — see [`docs/harvest.md`](docs/harvest.md).
 
 ## License
 
