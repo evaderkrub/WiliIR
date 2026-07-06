@@ -118,6 +118,11 @@ static void rebuild(void) {
         return;
     }
     lv_obj_t *list = lv_list_create(scr);
+    // Rounded-corner child clipping forces LVGL to composite through an
+    // intermediate draw layer (~11 KB per slice) the 32 KB pool can't spare.
+    // Square corners render direct-to-buffer with zero extra memory.
+    lv_obj_set_style_radius(list, 0, 0);
+    lv_obj_set_style_clip_corner(list, false, 0);
     lv_obj_set_size(list, 470, 260);
     lv_obj_align(list, LV_ALIGN_BOTTOM_MID, 0, -4);
     if (s_buttons_mode) {
