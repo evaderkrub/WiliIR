@@ -2,6 +2,7 @@
 #include "ir_file.h"
 #include <string.h>
 #include <stdlib.h>
+#include <stdio.h>
 
 static const struct { const char *name; ir_protocol_t proto; } k_names[] = {
     {"NEC", IR_PROTO_NEC},       {"NECext", IR_PROTO_NECEXT},
@@ -122,4 +123,38 @@ bool ir_file_parser_line(ir_file_parser_t *p, const char *line, ir_file_entry_t 
 
 bool ir_file_parser_finish(ir_file_parser_t *p, ir_file_entry_t *out) {
     return emit_pending(p, out);
+}
+
+uint32_t ir_file_format_header(char *buf, uint32_t max) {
+    int n = snprintf(buf, max, "Filetype: IR signals file\nVersion: 1\n");
+    return (n > 0 && (uint32_t)n < max) ? (uint32_t)n : 0;
+}
+
+uint32_t ir_file_format_entry(const ir_file_entry_t *e, char *buf, uint32_t max) {
+    int n;
+    if (!e->is_raw) {
+        if (e->msg.protocol == IR_PROTO_UNKNOWN || e->msg.protocol >= IR_PROTO_COUNT)
+            return 0;
+        unsigned a = e->msg.address, c = e->msg.command;
+        n = snprintf(buf, max,
+            "#\nname: %s\ntype: parsed\nprotocol: %s\n"
+            "address: %02X %02X %02X %02X\ncommand: %02X %02X %02X %02X\n",
+            e->name, ir_protocol_name(e->msg.protocol),
+            a & 0xFFu, (a >> 8) & 0xFFu, (a >> 16) & 0xFFu, (a >> 24) & 0xFFu,
+            c & 0xFFu, (c >> 8) & 0xFFu, (c >> 16) & 0xFFu, (c >> 24) & 0xFFu);
+        return (n > 0 && (uint32_t)n < max) ? (uint32_t)n : 0;
+    }
+    n = snprintf(buf, max,
+        "#\nname: %s\ntype: raw\nfrequency: %lu\nduty_cycle: 0.330000\ndata:",
+        e->name, (unsigned long)e->frequency);
+    if (n <= 0 || (uint32_t)n >= max) return 0;
+    uint32_t len = (uint32_t)n;
+    for (uint32_t i = 0; i < e->timing_count; i++) {
+        n = snprintf(buf + len, max - len, " %lu", (unsigned long)e->timings[i]);
+        if (n <= 0 || len + (uint32_t)n >= max) return 0;
+        len += (uint32_t)n;
+    }
+    n = snprintf(buf + len, max - len, "\n");
+    if (n <= 0 || len + (uint32_t)n >= max) return 0;
+    return len + (uint32_t)n;
 }

@@ -106,5 +106,62 @@ int main(void) {
     ASSERT_EQ(ir_file_protocol_from_name("NEC42"), IR_PROTO_UNKNOWN);
     ASSERT_EQ(ir_file_protocol_from_name("Kaseikyo"), IR_PROTO_KASEIKYO);
 
+    // ---- Writer round-trips (Task 5) ----
+    static char fbuf[8192];
+    uint32_t len = ir_file_format_header(fbuf, sizeof fbuf);
+    ASSERT_TRUE(len > 0);
+    ASSERT_TRUE(strstr(fbuf, "Filetype: IR signals file") == fbuf);
+
+    ir_file_entry_t in;
+    memset(&in, 0, sizeof in);
+    strcpy(in.name, "Power");
+    in.is_raw = false;
+    in.msg.protocol = IR_PROTO_NECEXT;
+    in.msg.address = 0x87EE;
+    in.msg.command = 0xA25D;
+    uint32_t elen = ir_file_format_entry(&in, fbuf + len, sizeof fbuf - len);
+    ASSERT_TRUE(elen > 0);
+
+    ir_file_entry_t raw;
+    memset(&raw, 0, sizeof raw);
+    strcpy(raw.name, "Zap");
+    raw.is_raw = true;
+    raw.frequency = 40000;
+    raw.timing_count = 5;
+    raw.timings[0] = 8996; raw.timings[1] = 4515; raw.timings[2] = 542;
+    raw.timings[3] = 1701; raw.timings[4] = 542;
+    uint32_t rlen = ir_file_format_entry(&raw, fbuf + len + elen, sizeof fbuf - len - elen);
+    ASSERT_TRUE(rlen > 0);
+
+    // Parse the formatted text back: split on '\n' and feed line by line.
+    ir_file_parser_t rp;
+    ir_file_parser_init(&rp);
+    ir_file_entry_t back[4];
+    unsigned nb = 0;
+    char *save = fbuf;
+    for (char *nl; (nl = strchr(save, '\n')) != NULL; save = nl + 1) {
+        *nl = 0;
+        if (ir_file_parser_line(&rp, save, &back[nb])) nb++;
+    }
+    if (ir_file_parser_finish(&rp, &back[nb])) nb++;
+
+    ASSERT_EQ(nb, 2);
+    ASSERT_EQ(rp.skipped, 0);
+    ASSERT_TRUE(strcmp(back[0].name, "Power") == 0);
+    ASSERT_EQ(back[0].msg.protocol, IR_PROTO_NECEXT);
+    ASSERT_EQ(back[0].msg.address, 0x87EE);
+    ASSERT_EQ(back[0].msg.command, 0xA25D);
+    ASSERT_TRUE(back[1].is_raw);
+    ASSERT_EQ(back[1].frequency, 40000);
+    ASSERT_EQ(back[1].timing_count, 5);
+    ASSERT_EQ(back[1].timings[3], 1701);
+
+    // Unknown protocol refuses to format; tiny buffer refuses cleanly.
+    ir_file_entry_t bad = in;
+    bad.msg.protocol = IR_PROTO_UNKNOWN;
+    ASSERT_EQ(ir_file_format_entry(&bad, fbuf, sizeof fbuf), 0);
+    char tiny[16];
+    ASSERT_EQ(ir_file_format_entry(&in, tiny, sizeof tiny), 0);
+
     TEST_RETURN();
 }

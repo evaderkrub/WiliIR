@@ -35,4 +35,10 @@ bool ir_file_parser_finish(ir_file_parser_t *p, ir_file_entry_t *out);
 // RC5X maps to IR_PROTO_RC5 (command bit 6 carries the S2 field, matching our
 // encoder/decoder convention).
 ir_protocol_t ir_file_protocol_from_name(const char *name);
+
+// Writer: Flipper-compatible text. Both return bytes written (no NUL
+// accounting surprises: the NUL is written but not counted), or 0 when the
+// buffer is too small or the entry is not representable (unknown protocol).
+uint32_t ir_file_format_header(char *buf, uint32_t max);
+uint32_t ir_file_format_entry(const ir_file_entry_t *e, char *buf, uint32_t max);
 #endif
