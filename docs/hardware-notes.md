@@ -198,3 +198,53 @@ human at the board. **Action item for whoever has the board next:** confirm
 a FAT32 stick is seated in a USB-A port, try both ports, and re-run
 `tools/rtt.ps1` to confirm the `usb: drive ready [...]` line and blocks
 line appear; update this note with which port(s) work.
+
+# USB host bring-up (Plan 2) status summary
+
+Consolidated status across Tasks 2/3/7, as far as it can be retired without
+a physical stick.
+
+Power gates (verified on hardware): HP1 = PCAL6524 P0 bit 0, HP2 = P1 bit 4,
+both active-high, off at power-on. ioexp_usb_pwr(true) (called from
+usb_store_init()) drives both; RTT confirms "ioexp: USB HP1(P0_0)+HP2(P1_4)
+-> 1" every boot, right after "ir_tx: init". This is the one piece of the
+USB story that is hardware-confirmed.
+
+Which port the drive enumerated on: unknown. No USB stick was available on
+any session in which this plan was implemented (Tasks 2, 3, and 7 all ran
+with no drive physically inserted), so enumeration has never been observed
+on either HP1 or HP2. This is "never attempted with hardware present," not
+"tried and failed."
+
+Mount behavior: the FatFs + mount-manager stack (usb_store_init() /
+usb_store_task(), Task 3) and the DB index/browser UI built on top of it
+(Task 7) are implemented. Their pure-logic pieces (the .ir parser/writer in
+ir_file.c, the directory-sort logic in db_sort.c) pass host-side CTest
+binaries (test_ir_file, test_db_sort) with no hardware involved - that only
+proves the parsing/sorting logic is correct against synthetic fixtures, not
+that mounting works. The FatFs diskio glue, the mount manager, db_index's
+FatFs directory walk, and the DB Browser UI cannot be host-tested (they need
+a real block device) and have zero hardware evidence of an actual mount,
+directory listing, or file read from a real drive - because no stick was
+present. usb_store_mounted() going true, the DB Browser's folder/file
+navigation, and tap-to-transmit against a real Flipper-IRDB tree are all
+implemented, not hardware-verified.
+
+ir_capture: overrun with USB active: confirmed absent (0 overruns) during
+about 45 seconds of combined RTT observation across boot, the IR selftest,
+and idle usb_msc_task() polling with no device attached (see the
+enumeration smoke test above) - this validates that idle-state
+register-read polling alone does not starve IR capture. The scenario the
+overrun guard was actually built for - hcd_bus_reset / core_enumerate / hub
+port-reset polling with synchronous waits up to seconds, which only happens
+while a drive is actively enumerating - has never been exercised, because
+enumeration has never happened. Whether transient overruns appear during
+real enumeration remains an open, un-run experiment, not a verified-clean
+result.
+
+Bottom line: software for USB mount/browse/tap-to-send is complete and
+host-tested; the hardware side so far is limited to the two power-gate
+bits, which are confirmed on. Enumeration, mount, DB browsing against a
+real Flipper-IRDB tree, and overrun behavior during enumeration all require
+a physical USB stick and are the top priority for whoever next has the
+board in hand.

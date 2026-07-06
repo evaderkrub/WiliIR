@@ -9,8 +9,12 @@ handheld IR tool:
    address/command; undecodable signals stay usable as raw timings.
 3. **Transmit anything** — protocol encoders and raw timing arrays both feed
    one PIO carrier-modulating transmitter.
-4. **Thumb-drive database** *(planned)* — mount a USB flash drive, browse
-   Flipper-IRDB `.ir` files, transmit any code from them.
+4. **Thumb-drive database** — hotplug-mount a USB flash drive (FAT32),
+   browse Flipper-IRDB `.ir` files folder by folder on the touchscreen, and
+   tap a button entry to transmit it; both parsed (protocol/address/command)
+   and raw-timing entries play back. *Implemented; hardware verification is
+   pending a USB stick + a touchscreen tap (none were available this
+   session — see [`docs/hardware-notes.md`](docs/hardware-notes.md)).*
 5. **Universal remote builder** *(planned)* — LVGL touch remotes; each button
    assigned a code from the DB or a learned capture; remotes save to the
    drive as `.ir` files.
@@ -19,7 +23,9 @@ handheld IR tool:
    package (see [`docs/harvest.md`](docs/harvest.md)).
 
 Items 1–3 (the IR engine) are implemented and verified on real hardware.
-Items 4–5 (USB/DB + universal remote UI) are Plans 2 and 3, written next.
+Item 4 (USB/DB browser, Plan 2) is implemented but not yet hardware-verified
+end-to-end (no USB stick was on hand to test mount/browse/tap-to-send). Item
+5 (universal remote builder) is Plan 3, written next.
 
 ## Hardware
 
@@ -51,19 +57,22 @@ powershell -File tools/flash.ps1        # OpenOCD SWD program + verify + reset
                                          #   "Flashed + reset via OpenOCD -> ...wiliir.elf"
 powershell -File tools/rtt.ps1          # live SEGGER RTT diagnostics (Ctrl+C to stop)
 powershell -File tools/test.ps1         # host unit tests (MinGW GCC + Ninja + CTest)
-                                         #   "All host tests passed." (7/7 binaries)
+                                         #   "All host tests passed." (9/9 binaries)
 ```
 
 The pure-logic IR core (`ir_types`, `ir_protocols`, `ir_decode`, `ir_encode`,
-`ir_frame`, `ir_tx_pack`) has zero Pico SDK dependencies and is compiled and
-unit-tested on the host under `tests/` — no hardware required. The 7 test
+`ir_frame`, `ir_tx_pack`) plus the pure-logic DB layer (`ir_file` parser/
+writer, `db_sort`) have zero Pico SDK dependencies and are compiled and
+unit-tested on the host under `tests/` — no hardware required. The 9 test
 binaries cover per-protocol decode/encode goldens (synthetic timing
-fixtures), encoder→decoder round-trips, frame-builder gap logic, and TX pack
-words.
+fixtures), encoder→decoder round-trips, frame-builder gap logic, TX pack
+words, `.ir` parser/writer round-trips, and directory-listing sort order.
 
 ## What happens on boot
 
-At reset the firmware brings up the board, display, and LVGL, then:
+At reset the firmware brings up the board, display, and LVGL, and shows the
+**Home screen** (Browse DB tile plus placeholders for the Plan 3 screens)
+immediately. Then, over RTT only (nothing on-screen depends on these):
 
 1. Runs a **loopback self-test** (`ir_selftest()` in `src/main.c`): for each
    of the 10 supported protocol variants, it encodes a fixed test message,
@@ -76,8 +85,16 @@ At reset the firmware brings up the board, display, and LVGL, then:
    as `ir: frame <n> edges | <Protocol> A:0x.. C:0x..` (or `RAW` with the
    first few raw timings if no decoder matches).
 
-Supported protocols (v1, the Flipper set): NEC, NECext, Samsung32, RC5,
-RC6, SIRC/SIRC15/SIRC20, Kaseikyo, RCA.
+From then on the main loop also polls `usb_store_task()` every iteration, so
+a thumb drive can be hot-plugged at any time; tapping **Browse DB** from Home
+opens the DB Browser screen (folder/file navigation, tap-to-transmit) once a
+drive is mounted, or an "insert USB drive" state otherwise.
+
+Supported protocols (v1, the Flipper set): NEC, NECext, Samsung32, RC5/RC5X,
+RC6, SIRC/SIRC15/SIRC20, Kaseikyo, RCA. The `.ir` database reader supports
+the same set; `NEC42`/`NEC42ext` entries are not supported and are skipped
+(counted and shown as "(unsupported entries hidden)" rather than crashing on
+unknown protocol names).
 
 ## Design
 

@@ -12,6 +12,14 @@ This doc is the map for doing that lift.
 | `src/ir/ir_types.h`, `ir_protocols.{c,h}`, `ir_decode.{c,h}`, `ir_encode.{c,h}`, `ir_frame.{c,h}`, `ir_tx_pack.{c,h}` | `bsp/ir/` (pure logic + host tests come along unchanged) | nothing (C11 stdlib only — no Pico SDK, no platform headers) |
 | `src/ir/ir_capture.{c,h}`, `ir_capture.pio` | `bsp/ir/` | `platform/board.h` (`PIN_IR_RX`), `platform/diag.h` (RTT `DIAG`), `platform/ioexp.h` (`ioexp_ir_pwr`), pio2 + 1 SM + 1 DMA channel |
 | `src/ir/ir_tx.{c,h}`, `ir_tx.pio` | `bsp/ir/` | `platform/board.h` (`PIN_IR_TX`), `platform/diag.h`, pio2 + 1 SM + 1 DMA channel |
+| `src/usb/usb_{core,hcd,hub,msc,parse}.{c,h}` | `bsp/usbhost/` | Pico SDK only (self-contained vendored driver, polled) |
+| `src/usb/msc_disk.c`, `src/usb/usb_store.{c,h}` | `bsp/usbhost/` | usbmsc + FatFs + `platform/ioexp.h` (`ioexp_usb_pwr`) + `platform/diag.h` |
+| `src/db/ir_file.{c,h}`, `src/db/db_sort.{c,h}` | `bsp/ir/` (pure; tests travel) | C11 stdlib + `ir_types.h` |
+| `src/db/db_index.{c,h}`, `src/db/ir_file_send.{c,h}` | app-level (not BSP) | FatFs + ir engine |
+
+**`ioexp_usb_pwr()` (HP1 = P0_0, HP2 = P1_4) must travel with any USB-host
+harvest**, exactly like `ioexp_ir_pwr()` for IR — see the power-gate callout
+below.
 
 The pure-logic group has **no hardware surface at all** — it is plain C11
 operating on `uint32_t` timing arrays and `ir_message_t` structs, so it
@@ -66,9 +74,10 @@ on the incidental ordering.
 
 ## Tests to carry into `wilibsp/tests/`
 
-All 7 host CTest binaries under `tests/` build only the pure-logic files
-(`ir_decode.c`, `ir_encode.c`, `ir_protocols.c`, `ir_frame.c`, `ir_tx_pack.c`)
-against MinGW GCC — no Pico SDK, no cross-compiler:
+All 9 host CTest binaries under `tests/` build only pure-logic files
+(`ir_decode.c`, `ir_encode.c`, `ir_protocols.c`, `ir_frame.c`, `ir_tx_pack.c`,
+plus Plan 2's `ir_file.c`, `db_sort.c`) against MinGW GCC — no Pico SDK, no
+cross-compiler:
 
 - `test_ir_nec`, `test_ir_pd` — NEC/NECext + shared pulse-distance decode.
 - `test_ir_manchester` — RC5/RC6.
@@ -76,6 +85,8 @@ against MinGW GCC — no Pico SDK, no cross-compiler:
 - `test_ir_dispatch` — decoder dispatcher + `ir_decode_all` ambiguity.
 - `test_ir_frame` — burst-to-frame gap logic.
 - `test_ir_tx_pack` — duration → PIO FIFO word packing.
+- `test_ir_file` — Flipper `.ir` parser/writer round-trips (`bsp/ir/` group).
+- `test_db_sort` — directory-listing sort order (`bsp/ir/` group).
 
 These carry over verbatim (same `tests/CMakeLists.txt` pattern subghz and
 wilibsp already use for host tests).
