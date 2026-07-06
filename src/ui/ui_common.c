@@ -60,7 +60,7 @@ void toast_show(const char *msg) {
     lv_label_set_text(s_toast, msg);
     lv_obj_align(s_toast, LV_ALIGN_BOTTOM_MID, 0, -8);
     s_toast_timer = lv_timer_create(toast_expire, 1500, NULL);
-    lv_timer_set_repeat_count(s_toast_timer, 1);
+    if (s_toast_timer) lv_timer_set_repeat_count(s_toast_timer, 1);
 }
 
 /* ---- modal ---- */
