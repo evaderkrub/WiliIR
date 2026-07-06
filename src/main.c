@@ -16,6 +16,8 @@
 #include "ui/nav.h"
 #include "ui/screen_home.h"
 #include "ui/screen_browser.h"
+#include "ui/screen_learn.h"
+#include "app/led_flash.h"
 #include "lvgl.h"
 #include "pico/stdlib.h"
 
@@ -94,6 +96,7 @@ int main(void) {
     ir_capture_init();
     ir_tx_init(38000);
     usb_store_init();
+    led_flash_init();
 #if IR_SELFTEST
     ir_selftest();
 #endif
@@ -107,6 +110,7 @@ int main(void) {
         lvgl_port_run();
         usb_store_task();
         ir_sender_poll();
+        led_flash_poll();
         if (usb_store_mounted()) {
             if (!cfg_tried) { cfg_tried = true; settings_load(); }
         } else {
@@ -115,12 +119,17 @@ int main(void) {
         app_screen_t want;
         if (nav_take_request(&want) && want != nav_current()) {
             lv_obj_clean(lv_screen_active());
-            if (want == SCREEN_HOME) screen_home_create();
-            else                     screen_browser_create();
+            switch (want) {
+            case SCREEN_BROWSER: screen_browser_create(); break;
+            case SCREEN_LEARN:   screen_learn_create();   break;
+            default:             screen_home_create();    want = SCREEN_HOME; break;
+            }
             nav_set_current(want);
         }
         if (nav_current() == SCREEN_BROWSER) screen_browser_poll();
+        if (nav_current() == SCREEN_LEARN)   screen_learn_poll();
         if (ir_capture_poll(&frame)) {
+            if (nav_current() == SCREEN_LEARN) screen_learn_on_frame(&frame);
             uint32_t k = ir_decode_all(frame.durs, frame.count, all, 4);
             DIAG("ir: frame %lu edges%s", (unsigned long)frame.count,
                  frame.overflow ? " (overflow)" : "");

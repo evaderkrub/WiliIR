@@ -41,6 +41,7 @@ add_executable(wiliir
     src/ui/ui_common.c
     src/ui/screen_home.c
     src/ui/screen_browser.c
+    src/ui/screen_learn.c
     src/ui/ir_trace.c
     src/ir/ir_protocols.c
     src/ir/ir_decode.c
@@ -56,6 +57,7 @@ add_executable(wiliir
     src/app/settings.c
     src/app/ir_sender.c
     src/app/settings_store.c
+    src/app/led_flash.c
     src/usb/usb_core.c
     src/usb/usb_hcd.c
     src/usb/usb_hub.c
