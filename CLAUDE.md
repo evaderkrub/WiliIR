@@ -5,7 +5,10 @@ toolset (Plan 1: TX→RX loopback verified, 10/10 protocols; real-remote golden
 fixture pending) plus a USB thumb-drive `.ir` database (Plan 2: implemented —
 FatFs mount, DB browser, tap-to-transmit — but not yet hardware-verified; no
 USB stick was on hand during implementation, see `docs/hardware-notes.md`).
-An LVGL universal-remote UI (Plan 3) is next.
+Plan 3 (Learn screen, user-built universal remotes, Settings) is implemented
+— host tests green, firmware builds clean — but its hardware verification is
+Task 12's session (needs Dave on the bench); treat anything below not marked
+bench-verified as build-verified only.
 
 Read [`docs/superpowers/specs/2026-07-05-wiliir-ir-toolset-design.md`](docs/superpowers/specs/2026-07-05-wiliir-ir-toolset-design.md)
 for the design and [`docs/harvest.md`](docs/harvest.md) for the BSP
@@ -21,8 +24,22 @@ extraction contract (`src/ir/` → `wilibsp/bsp/ir/`, `src/usb/` →
   (harvest-ready, `bsp/usbhost/`).
 - `third_party/fatfs/` — vendored FatFs (R0.15b) sitting on `msc_disk.c`.
 - `src/db/` — `.ir` parser/writer + directory index/sort (pure logic in
-  `ir_file`/`db_sort`; FatFs-backed `db_index`/`ir_file_send` are app-level).
-- `src/ui/` — LVGL v9 nav shell, Home, DB Browser screens.
+  `ir_file`/`db_sort`/`ir_resolve`; FatFs-backed `db_index`/`ir_file_write`
+  are app-level). `ir_file_send` was replaced by `ir_resolve` (pure
+  entry→timings resolver) + `app/ir_sender.c` (polled, settings-aware TX
+  with repeats).
+- `src/app/` — app glue: `settings`/`settings_store` (TX carrier + repeat
+  prefs, `0:/wiliir.cfg`), `ir_sender`, `led_flash` (WS2812 activity blip),
+  `assign` (pending assign-to-remote target).
+- `src/remote/` — user-built universal remotes: `remote_model` (pure
+  stream-rewrite: delete/rename/replace) + `remote_store`
+  (`0:/remotes/*.ir` list/create/append/modify, FatFs).
+- `src/ui/` — LVGL v9 nav shell: Home, DB Browser, Learn (live capture +
+  PSRAM signal trace + replay/save/assign), Remote (universal-remote grid),
+  Settings screens, plus shared `ui_common` helpers.
+- `src/platform/psram_layout.h` — single source of truth for the PSRAM
+  carve-out map (Learn trace framebuffer + the three FatFs scratch buffers
+  below).
 
 ## Commands
 
@@ -60,7 +77,16 @@ init path must turn it on before touching GPIO20/24. The two USB-A ports
 
 `-Os` (not `-O3`) is set globally via `CMAKE_C_FLAGS_RELEASE` overridden
 before `project()` in the top-level `CMakeLists.txt` — SRAM headroom is
-tight (~51 KB free after Plan 2, on a 512 KB RP2350 SRAM budget shared with
-`copy_to_ram` .text/.rodata, LVGL, and static DB browser buffers). Re-measure
-free SRAM before adding Plan 3 features (remote builder screens, more LVGL
-widgets); don't assume the current margin holds.
+tight on a 512 KB (0x80000) RP2350 RAM budget shared with `copy_to_ram`
+.text/.data/.bss, LVGL, and the app's static buffers. It fell to ~3.6 KB
+free by the end of Plan 3 Task 10 (Settings), well under the 20 KB review
+threshold — Task 11 relocated three CPU-only FatFs scratch buffers
+(`screen_browser.c`'s `db_listing_t`, `db_index.c`'s 8 KB line buffer,
+`ir_file_write.c`'s 8 KB format buffer, ~29 KB combined) from `.bss` into
+PSRAM carve-outs (see `src/platform/psram_layout.h`), reclaiming free SRAM
+to **~32.9 KB** (measured via `arm-none-eabi-size -A wiliir.elf`:
+`.ram_vector_table`+`.text`+`.data`+`.bss`+`.heap`+`.stack_dummy` vs. the
+512 KB RAM region). Re-measure before adding more Plan 3/4 features (more
+LVGL widgets, remote builder screens); don't assume this margin holds, and
+don't move anything DMA-fed into PSRAM (only CPU-accessed scratch is safe
+there).

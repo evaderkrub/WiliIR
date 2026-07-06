@@ -15,7 +15,11 @@ This doc is the map for doing that lift.
 | `src/usb/usb_{core,hcd,hub,msc,parse}.{c,h}` | `bsp/usbhost/` | Pico SDK only (self-contained vendored driver, polled) |
 | `src/usb/msc_disk.c`, `src/usb/usb_store.{c,h}` | `bsp/usbhost/` | usbmsc + FatFs + `platform/ioexp.h` (`ioexp_usb_pwr`) + `platform/diag.h` |
 | `src/db/ir_file.{c,h}`, `src/db/db_sort.{c,h}` | `bsp/ir/` (pure; tests travel) | C11 stdlib + `ir_types.h` |
-| `src/db/db_index.{c,h}`, `src/db/ir_file_send.{c,h}` | app-level (not BSP) | FatFs + ir engine |
+| `src/db/db_index.{c,h}`, `src/db/ir_file_write.{c,h}` | app-level (not BSP) | FatFs + ir engine |
+
+`src/app/`, `src/remote/`, and `src/ui/` are app-level and NOT part of the
+BSP harvest; the `usb_store.c` mount-retry change (Task 11) rides along with
+the `bsp/usbhost` harvest.
 
 **`ioexp_usb_pwr()` (HP1 = P0_0, HP2 = P1_4) must travel with any USB-host
 harvest**, exactly like `ioexp_ir_pwr()` for IR — see the power-gate callout

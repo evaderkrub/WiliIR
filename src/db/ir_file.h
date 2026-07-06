@@ -33,7 +33,7 @@ typedef struct {
 } ir_file_parser_t;
 
 void ir_file_parser_init(ir_file_parser_t *p);
-// Feed one NUL-terminated line (trailing \r tolerated). Returns true when the
+// Feed one NUL-terminated line (trailing \r/\n tolerated). Returns true when the
 // PREVIOUS entry completed (triggered by this line starting the next one).
 bool ir_file_parser_line(ir_file_parser_t *p, const char *line, ir_file_entry_t *out);
 // Flush at end-of-file; true if a final entry was emitted.

@@ -1,6 +1,7 @@
 // src/usb/msc_disk.c — FatFs diskio over the usbmsc block API. Single volume
-// (pdrv 0), 512-byte sectors only. No RTC on board: get_fattime is a fixed
-// date so written files carry a sane, constant timestamp.
+// (pdrv 0), 512-byte sectors only. No RTC on board: under FF_FS_NORTC 1
+// (ffconf.h) FatFs stamps the fixed date 2026-07-01 on every write itself;
+// get_fattime() below is kept, compiled out, for a future RTC.
 #include "ff.h"
 #include "diskio.h"
 #include "usb/usb_msc.h"
@@ -49,7 +50,9 @@ DRESULT disk_ioctl(BYTE pdrv, BYTE cmd, void *buff) {
     }
 }
 
+#if !FF_FS_NORTC
 DWORD get_fattime(void) {
     // No RTC: fixed 2026-07-05 00:00:00 (bits: y-1980 << 25 | m << 21 | d << 16).
     return ((DWORD)(2026 - 1980) << 25) | ((DWORD)7 << 21) | ((DWORD)5 << 16);
 }
+#endif
