@@ -1,5 +1,6 @@
-// src/main.c — WiliIR: boots board + LVGL, shows a hello label.
-// Grows the live-decode loop (Task 7) and the loopback self-test (Task 9).
+// src/main.c — WiliIR: boots board + LVGL, runs the nav shell (home/browser).
+// Live-decode loop + loopback self-test double as the DB browser's own
+// end-to-end verifier (Task 7).
 #include "platform/board.h"
 #include "platform/diag.h"
 #include "platform/psram.h"
@@ -10,6 +11,9 @@
 #include "ir/ir_tx.h"
 #include "ir/ir_encode.h"
 #include "usb/usb_store.h"
+#include "ui/nav.h"
+#include "ui/screen_home.h"
+#include "ui/screen_browser.h"
 #include "lvgl.h"
 #include "pico/stdlib.h"
 
@@ -79,9 +83,8 @@ int main(void) {
     st7796_init();
     lv_init();
     lvgl_port_init();
-    lv_obj_t *label = lv_label_create(lv_screen_active());
-    lv_label_set_text(label, "WiliIR - hello");
-    lv_obj_center(label);
+    screen_home_create();
+    nav_set_current(SCREEN_HOME);
     board_backlight_set(1);
     DIAG("wiliir: hello up\n");
 
@@ -99,6 +102,14 @@ int main(void) {
     while (true) {
         lvgl_port_run();
         usb_store_task();
+        app_screen_t want;
+        if (nav_take_request(&want) && want != nav_current()) {
+            lv_obj_clean(lv_screen_active());
+            if (want == SCREEN_HOME) screen_home_create();
+            else                     screen_browser_create();
+            nav_set_current(want);
+        }
+        if (nav_current() == SCREEN_BROWSER) screen_browser_poll();
         if (ir_capture_poll(&frame)) {
             uint32_t k = ir_decode_all(frame.durs, frame.count, all, 4);
             DIAG("ir: frame %lu edges%s", (unsigned long)frame.count,

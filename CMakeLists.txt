@@ -5,6 +5,12 @@ cmake_minimum_required(VERSION 3.13)
 set(PICO_BOARD freewili2 CACHE STRING "Board type")
 list(APPEND PICO_BOARD_HEADER_DIRS "${CMAKE_CURRENT_LIST_DIR}/src/boards")
 
+# Size (-Os), not speed (-O3): copy_to_ram puts .text/.rodata in RAM too, and
+# Task 7's LVGL nav/browser UI (lists, buttons, montserrat_20) is tight against
+# the RP2350's 512 KB SRAM. Re-measure this if RAM headroom changes.
+set(CMAKE_C_FLAGS_RELEASE   "-Os -DNDEBUG" CACHE STRING "" FORCE)
+set(CMAKE_CXX_FLAGS_RELEASE "-Os -DNDEBUG" CACHE STRING "" FORCE)
+
 include(pico_sdk_import.cmake)
 project(wiliir C CXX ASM)
 set(CMAKE_C_STANDARD 11)
@@ -31,6 +37,9 @@ add_executable(wiliir
     src/leds/led_color.c
     src/leds/ws2812_driver.c
     src/ui/lvgl_port.c
+    src/ui/nav.c
+    src/ui/screen_home.c
+    src/ui/screen_browser.c
     src/ir/ir_protocols.c
     src/ir/ir_decode.c
     src/ir/ir_encode.c
@@ -41,6 +50,7 @@ add_executable(wiliir
     src/db/ir_file.c
     src/db/db_sort.c
     src/db/db_index.c
+    src/db/ir_file_send.c
     src/usb/usb_core.c
     src/usb/usb_hcd.c
     src/usb/usb_hub.c
