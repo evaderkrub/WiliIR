@@ -54,6 +54,7 @@ add_executable(wiliir
     src/db/db_sort.c
     src/db/db_index.c
     src/db/ir_resolve.c
+    src/db/ir_file_write.c
     src/app/settings.c
     src/app/ir_sender.c
     src/app/settings_store.c

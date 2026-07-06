@@ -14,6 +14,8 @@
 #include "app/led_flash.h"
 #include "app/settings.h"
 #include "usb/usb_store.h"
+#include "ir_file_write.h"
+#include "db/db_index.h"
 #include "display/st7796.h"
 #include "platform/psram.h"
 #include "platform/diag.h"
@@ -41,6 +43,7 @@ static bool         s_saw_mounted;
 static lv_obj_t *s_lbl_main;
 static lv_obj_t *s_lbl_info;
 static lv_obj_t *s_btn_tx;
+static lv_obj_t *s_btn_save;
 
 static void on_back(lv_event_t *e) { (void)e; nav_request(SCREEN_HOME); }
 
@@ -50,6 +53,9 @@ static void buttons_update(void) {
     if (!s_btn_tx) return;
     if (s_have) lv_obj_remove_state(s_btn_tx, LV_STATE_DISABLED);
     else        lv_obj_add_state(s_btn_tx, LV_STATE_DISABLED);
+    if (!s_btn_save) return;
+    if (s_have && usb_store_mounted()) lv_obj_remove_state(s_btn_save, LV_STATE_DISABLED);
+    else                               lv_obj_add_state(s_btn_save, LV_STATE_DISABLED);
 }
 
 static void labels_update(void) {
@@ -136,6 +142,95 @@ static lv_obj_t *action_button(lv_obj_t *scr, lv_align_t align,
     return b;
 }
 
+/* ---- SAVE / entry building ---- */
+#define LEARNED_PATH "0:/learned.ir"
+
+// Build the entry to persist. pick = the decode to save, NULL = RAW.
+static void build_entry(const ir_message_t *pick, ir_file_entry_t *out) {
+    static db_buttons_t btns;                 // 2.1 KB scratch, off-stack
+    memset(out, 0, sizeof *out);
+    uint32_t seq = db_buttons_list(LEARNED_PATH, &btns) ? btns.count + 1 : 1;
+    snprintf(out->name, sizeof out->name, "Learn_%02lu", (unsigned long)seq);
+    if (pick) {
+        out->is_raw = false;
+        out->msg = *pick;
+    } else {
+        out->is_raw = true;
+        out->frequency = settings_carrier_hz();   // TSOP: carrier is assumed
+        out->timing_count = s_frame.count;
+        memcpy(out->timings, s_frame.durs,
+               s_frame.count * sizeof out->timings[0]);
+    }
+}
+
+// Generic "which interpretation?" step: exactly one strict decode goes
+// straight through; several open the pick-one dialog (spec section 8, with
+// RAW always offered); none means RAW. Task 8's ASSIGN reuses this.
+static void (*s_pick_done)(const ir_message_t *pick);
+static lv_obj_t *s_chooser;
+
+static void chooser_close(void) {
+    if (s_chooser) { ui_modal_close(s_chooser); s_chooser = NULL; }
+}
+
+static void on_choose(lv_event_t *e) {
+    uint32_t i = (uint32_t)(uintptr_t)lv_event_get_user_data(e);
+    chooser_close();
+    if (s_pick_done) s_pick_done(i < s_nmsgs ? &s_msgs[i] : NULL);
+}
+
+static void on_choose_cancel(lv_event_t *e) { (void)e; chooser_close(); }
+
+static void chooser_open(void) {
+    s_chooser = ui_modal_open(300, 300);
+    lv_obj_t *lbl = lv_label_create(s_chooser);
+    lv_label_set_text(lbl, "Save as:");
+    lv_obj_align(lbl, LV_ALIGN_TOP_MID, 0, 0);
+    for (uint32_t i = 0; i <= s_nmsgs; i++) {          // +1 trailing RAW row
+        lv_obj_t *b = lv_button_create(s_chooser);
+        ui_square(b);
+        lv_obj_set_size(b, 220, 34);
+        lv_obj_align(b, LV_ALIGN_TOP_MID, 0, 26 + (int)i * 40);
+        lv_obj_add_event_cb(b, on_choose, LV_EVENT_CLICKED,
+                            (void *)(uintptr_t)i);
+        lv_obj_t *l = lv_label_create(b);
+        lv_label_set_text(l, i < s_nmsgs
+                                 ? ir_protocol_name(s_msgs[i].protocol)
+                                 : "RAW");
+        lv_obj_center(l);
+    }
+    lv_obj_t *c = lv_button_create(s_chooser);
+    ui_square(c);
+    lv_obj_set_size(c, 220, 34);
+    lv_obj_align(c, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_add_event_cb(c, on_choose_cancel, LV_EVENT_CLICKED, NULL);
+    lv_obj_t *cl = lv_label_create(c);
+    lv_label_set_text(cl, "Cancel");
+    lv_obj_center(cl);
+}
+
+static void entry_pick(void (*done)(const ir_message_t *)) {
+    s_pick_done = done;
+    if (s_nmsgs > 1) chooser_open();
+    else done(s_nmsgs ? &s_msgs[0] : NULL);
+}
+
+static void save_commit(const ir_message_t *pick) {
+    static ir_file_entry_t entry;
+    build_entry(pick, &entry);
+    bool ok = ir_file_append(LEARNED_PATH, &entry);
+    char msg[64];
+    snprintf(msg, sizeof msg, "%s  %s", ok ? "Saved" : "Save failed", entry.name);
+    toast_show(msg);
+    DIAG("learn: save [%s] %s\n", entry.name, ok ? "ok" : "FAIL");
+}
+
+static void on_save(lv_event_t *e) {
+    (void)e;
+    if (!s_have || !usb_store_mounted()) return;
+    entry_pick(save_commit);
+}
+
 void screen_learn_create(void) {
     lv_obj_t *scr = lv_screen_active();
     // The screen object persists across nav switches — never stack the hook.
@@ -151,6 +246,9 @@ void screen_learn_create(void) {
     s_lbl_info = lv_label_create(scr);
     lv_obj_align(s_lbl_info, LV_ALIGN_TOP_MID, 0, 88);
     s_btn_tx = action_button(scr, LV_ALIGN_BOTTOM_MID, "TX", on_tx);
+    s_btn_save = action_button(scr, LV_ALIGN_BOTTOM_LEFT, "SAVE", on_save);
+    lv_obj_align(s_btn_save, LV_ALIGN_BOTTOM_LEFT, 10, -10);
+    s_chooser = NULL;
 
     s_saw_mounted = usb_store_mounted();
     labels_update();
