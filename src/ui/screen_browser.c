@@ -8,6 +8,7 @@
 #include "ui/remote_picker.h"
 #include "db/db_index.h"
 #include "app/ir_sender.h"
+#include "app/assign.h"
 #include "usb/usb_store.h"
 #include "remote/remote_store.h"
 #include "platform/diag.h"
@@ -106,6 +107,14 @@ static void on_button_long(lv_event_t *e) {
         toast_show("Read failed");
         return;
     }
+    if (assign_mode() != ASSIGN_NONE) {
+        bool ok = assign_commit_entry(&s_entry);
+        toast_show(ok ? "Assigned" : "Assign failed");
+        DIAG("browser: assign-target [%s] %s\n", s_entry.name,
+             ok ? "ok" : "FAIL");
+        if (ok) nav_request(SCREEN_REMOTE);   // back to the grid
+        return;
+    }
     remote_picker_open(picker_done, 0);
 }
 
@@ -132,6 +141,8 @@ static void rebuild(void) {
             lv_list_add_text(list, "read error");
             return;
         }
+        if (assign_mode() != ASSIGN_NONE)
+            lv_list_add_text(list, "ASSIGN: long-press a code");
         uint32_t count = s_btns.count;
         uint32_t pages = count ? (count + BROWSER_PAGE_ROWS - 1) / BROWSER_PAGE_ROWS : 1;
         if (s_page >= pages) s_page = 0;

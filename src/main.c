@@ -17,6 +17,7 @@
 #include "ui/screen_home.h"
 #include "ui/screen_browser.h"
 #include "ui/screen_learn.h"
+#include "ui/screen_remote.h"
 #include "app/led_flash.h"
 #include "lvgl.h"
 #include "pico/stdlib.h"
@@ -122,12 +123,14 @@ int main(void) {
             switch (want) {
             case SCREEN_BROWSER: screen_browser_create(); break;
             case SCREEN_LEARN:   screen_learn_create();   break;
+            case SCREEN_REMOTE:  screen_remote_create();  break;
             default:             screen_home_create();    want = SCREEN_HOME; break;
             }
             nav_set_current(want);
         }
         if (nav_current() == SCREEN_BROWSER) screen_browser_poll();
         if (nav_current() == SCREEN_LEARN)   screen_learn_poll();
+        if (nav_current() == SCREEN_REMOTE)  screen_remote_poll();
         if (ir_capture_poll(&frame)) {
             if (nav_current() == SCREEN_LEARN) screen_learn_on_frame(&frame);
             uint32_t k = ir_decode_all(frame.durs, frame.count, all, 4);

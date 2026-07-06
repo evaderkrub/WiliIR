@@ -42,6 +42,7 @@ add_executable(wiliir
     src/ui/screen_home.c
     src/ui/screen_browser.c
     src/ui/screen_learn.c
+    src/ui/screen_remote.c
     src/ui/ir_trace.c
     src/ui/name_input.c
     src/ui/remote_picker.c
@@ -61,6 +62,7 @@ add_executable(wiliir
     src/app/ir_sender.c
     src/app/settings_store.c
     src/app/led_flash.c
+    src/app/assign.c
     src/remote/remote_model.c
     src/remote/remote_store.c
     src/usb/usb_core.c

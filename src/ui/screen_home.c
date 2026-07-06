@@ -2,10 +2,12 @@
 // SETTINGS. REMOTES and SETTINGS tiles enable in their own Plan 3 tasks.
 #include "ui/screen_home.h"
 #include "ui/nav.h"
+#include "app/assign.h"
 #include "lvgl.h"
 
 static void go_browser(lv_event_t *e) { (void)e; nav_request(SCREEN_BROWSER); }
 static void go_learn(lv_event_t *e)   { (void)e; nav_request(SCREEN_LEARN); }
+static void go_remote(lv_event_t *e)  { (void)e; nav_request(SCREEN_REMOTE); }
 
 static lv_obj_t *tile(lv_obj_t *scr, int y, const char *txt,
                       lv_event_cb_t cb, bool enabled) {
@@ -22,9 +24,10 @@ static lv_obj_t *tile(lv_obj_t *scr, int y, const char *txt,
 }
 
 void screen_home_create(void) {
+    assign_clear();   // arriving at HOME always abandons any pending assign
     lv_obj_t *scr = lv_screen_active();
     tile(scr, 15,  "LEARN",     go_learn,   true);
     tile(scr, 90,  "BROWSE DB", go_browser, true);
-    tile(scr, 165, "REMOTES",   NULL,       false);
+    tile(scr, 165, "REMOTES",   go_remote,  true);
     tile(scr, 240, "SETTINGS",  NULL,       false);
 }
