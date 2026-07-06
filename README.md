@@ -1,107 +1,121 @@
-# WiliIR — FreeWili 2 IR toolset
+# WiliIR — a handheld IR toolset for the FreeWili 2
 
-Bare-metal firmware for the **FreeWili 2** (Raspberry Pi **RP2350B**) that turns
-its IR transmitter (GPIO20), IR receiver (GPIO24), and 480×320 touch LCD into a
-handheld IR tool:
+![WiliIR running the Learn screen: a live raw capture traced on the LCD](assets/WiliIR.png)
 
-1. **Receive anything** — PIO+DMA edge capture of any IR signal.
-2. **Identify it** — a decoder layer names the protocol and extracts
-   address/command; undecodable signals stay usable as raw timings.
-3. **Transmit anything** — protocol encoders and raw timing arrays both feed
-   one PIO carrier-modulating transmitter.
-4. **Thumb-drive database** — hotplug-mount a USB flash drive (FAT32),
-   browse Flipper-IRDB `.ir` files folder by folder on the touchscreen, and
-   tap a button entry to transmit it; both parsed (protocol/address/command)
-   and raw-timing entries play back. *Implemented; hardware verification is
-   pending a USB stick + a touchscreen tap (none were available this
-   session — see [`docs/hardware-notes.md`](docs/hardware-notes.md)).*
-5. **Universal remote builder** *(planned)* — LVGL touch remotes; each button
-   assigned a code from the DB or a learned capture; remotes save to the
-   drive as `.ir` files.
-6. **Side goal: BSP harvestability** — every hardware-facing IR module is
-   written in `wilibsp/bsp/` convention, ready to lift into the board support
-   package (see [`docs/harvest.md`](docs/harvest.md)).
+Bare-metal firmware for the [FreeWili 2](https://www.freewili.com) (Raspberry
+Pi **RP2350B**) that turns its IR transmitter, IR receiver, and 480×320 touch
+LCD into a self-contained IR Swiss-army knife:
 
-Items 1–3 (the IR engine) are implemented and verified on real hardware.
-Item 4 (USB/DB browser, Plan 2) is implemented but not yet hardware-verified
-end-to-end (no USB stick was on hand to test mount/browse/tap-to-send). Item
-5 (universal remote builder) is Plan 3, written next.
+- **Receive anything** — PIO + DMA edge capture of any IR signal, drawn live
+  as a logic-analyzer trace on the LCD.
+- **Identify it** — decoders name the protocol and extract address/command:
+  NEC, NECext, Samsung32, RC5/RC5X, RC6, SIRC/SIRC15/SIRC20, RCA, Kaseikyo.
+  Signals no decoder recognizes stay fully usable as raw timings — capture,
+  save, replay, and assign them anyway ("anycode").
+- **Transmit anything** — protocol encoders and raw timing arrays feed one
+  PIO carrier-modulating transmitter (36/38/40/56 kHz).
+- **Thumb-drive database** — hotplug-mount a FAT32 USB stick, browse
+  [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB)-format `.ir` files
+  on the touchscreen, tap to transmit.
+- **Learn screen** — live capture with decode readout and signal trace;
+  save captures to `learned.ir`, replay them, or assign them to a remote.
+- **Universal remote builder** — build touch remotes on-device: name buttons
+  with an on-screen keyboard, assign codes from the database or from learned
+  captures (long-press), rename/reassign/delete in edit mode. Each remote is
+  a plain Flipper-compatible `.ir` file on the drive.
+
+Everything above is implemented **and verified on real hardware** — including
+the party trick: an unknown-protocol remote was learned as raw timings,
+assigned to a touch button, and replayed successfully. Evidence lives in
+[`docs/hardware-notes.md`](docs/hardware-notes.md).
+
+| Browse DB | Learn | Remotes | Settings |
+|---|---|---|---|
+| ![Browse DB](assets/BrowseDB.jpg) | ![Learn](assets/Learn.png) | ![Remotes](assets/Remotes.jpg) | ![Settings](assets/Settings.jpg) |
 
 ## Hardware
 
 | Part | Detail |
 |---|---|
 | MCU | RP2350B (48 GPIO, 16 MB flash, 8 MB APS6404L PSRAM memory-mapped) |
-| IR TX | **GPIO20** (IR transmitter LED) — driver status TODO in BSP |
-| IR RX | **GPIO24** (IR receiver, TSOP-style demodulating) — driver status TODO in BSP |
+| IR TX | GPIO20 (IR transmitter LED, PIO carrier-modulated) |
+| IR RX | GPIO24 (TSOP-style demodulating receiver: idle HIGH, mark = LOW) |
 | Display | ST7796 480×320 SPI LCD on SPI1 |
-| Touch | FT6336U capacitive over I2C1 (polled, no INT pin) |
-| LEDs | 16× WS2812, pio1, GPIO21, inverted output |
-| USB | Native USB port behind a **CH334F hub** (ports HP1/HP2, power via I/O expander) |
+| Touch | FT6336U capacitive over I2C1 (polled) |
+| LEDs | 16× WS2812 on pio1 (GPIO21) — activity blips |
+| USB | Native USB host behind a CH334F hub; port power via the PCAL6524 I/O expander |
 | Diagnostics | SEGGER RTT only (no UART/USB stdio) |
 
-The IR section (RX and, per the schematic, likely the TX LED driver too) sits
-behind a power gate on the PCAL6524 I/O expander (P2 bit 0) — off at
-power-on. See [`docs/hardware-notes.md`](docs/hardware-notes.md) for the full
-story.
+Two board traits that bite: the IR rail **and** the USB port power are gated
+behind the PCAL6524 I/O expander and are **off at power-on** — the drivers
+turn them on during init. The whole firmware is **polled** (no IRQs for IR or
+USB): a capture DMA ring, a one-shot TX streamer, and the USB host stack are
+all serviced from the main loop.
 
 ## Build / flash / test
 
-Toolchain: **Pico SDK 2.2.0** + ARM GCC (via `~/.pico-sdk`). Host: Windows +
-PowerShell.
+Toolchain: **Pico SDK 2.2.0** + ARM GCC (via `~/.pico-sdk`), host tests via
+MinGW GCC + Ninja. Host: Windows + PowerShell; flashing needs a CMSIS-DAP
+probe (SWD) and OpenOCD.
 
 ```powershell
-powershell -File tools/build.ps1        # build -> C:/buildfiles/wiliir/wiliir.uf2 + .elf
-                                         #   "Build OK -> C:/buildfiles/wiliir/wiliir.uf2"
-powershell -File tools/flash.ps1        # OpenOCD SWD program + verify + reset
-                                         #   "Flashed + reset via OpenOCD -> ...wiliir.elf"
-powershell -File tools/rtt.ps1          # live SEGGER RTT diagnostics (Ctrl+C to stop)
-powershell -File tools/test.ps1         # host unit tests (MinGW GCC + Ninja + CTest)
-                                         #   "All host tests passed." (9/9 binaries)
+powershell -File tools/build.ps1   # configure + build -> wiliir.uf2 / .elf
+powershell -File tools/flash.ps1   # OpenOCD SWD program + verify + reset
+powershell -File tools/rtt.ps1     # live RTT console (add -Seconds N for a timed capture)
+powershell -File tools/test.ps1    # host unit tests - 14 binaries, no hardware needed
 ```
 
-The pure-logic IR core (`ir_types`, `ir_protocols`, `ir_decode`, `ir_encode`,
-`ir_frame`, `ir_tx_pack`) plus the pure-logic DB layer (`ir_file` parser/
-writer, `db_sort`) have zero Pico SDK dependencies and are compiled and
-unit-tested on the host under `tests/` — no hardware required. The 9 test
-binaries cover per-protocol decode/encode goldens (synthetic timing
-fixtures), encoder→decoder round-trips, frame-builder gap logic, TX pack
-words, `.ir` parser/writer round-trips, and directory-listing sort order.
+No probe? `tools/build.ps1` produces a standard `wiliir.uf2` you can drop
+onto the RP2350 BOOTSEL drive.
+
+The IR engine's pure-logic core (decoders, encoders, frame builder, `.ir`
+parser/writer, trace renderer, remote-file rewriter) has zero Pico SDK
+dependencies and is host-tested — including **golden fixtures captured from
+real remotes** and a negative fixture proving unknown signals fall through
+to RAW instead of mis-decoding.
 
 ## What happens on boot
 
-At reset the firmware brings up the board, display, and LVGL, and shows the
-**Home screen** (Browse DB tile plus placeholders for the Plan 3 screens)
-immediately. Then, over RTT only (nothing on-screen depends on these):
+Board + display + LVGL come up and the Home screen appears (LEARN / BROWSE
+DB / REMOTES / SETTINGS). Over RTT, the firmware then runs a 10-protocol
+**loopback self-test** (the on-board receiver hears the on-board TX LED —
+encode → transmit → capture → decode must round-trip; healthy hardware
+prints `selftest: 10/10 protocols round-tripped`) and starts the live-decode
+loop: every IR frame that hits the receiver is decoded and printed, whatever
+screen you're on.
 
-1. Runs a **loopback self-test** (`ir_selftest()` in `src/main.c`): for each
-   of the 10 supported protocol variants, it encodes a fixed test message,
-   transmits it on GPIO20, captures the result on GPIO24, decodes it, and
-   checks the round-trip. RTT prints one `selftest <proto>: PASS/FAIL` line
-   per case and a final `selftest: N/10 protocols round-tripped` — on
-   verified hardware this reads `10/10`.
-2. Starts the **live-decode loop**: any IR signal received on GPIO24 (a real
-   remote, another WiliIR, etc.) is captured, decoded, and printed over RTT
-   as `ir: frame <n> edges | <Protocol> A:0x.. C:0x..` (or `RAW` with the
-   first few raw timings if no decoder matches).
+Settings (default carrier, repeat count) persist to `wiliir.cfg` on the
+drive. Learned captures append to `learned.ir`; remotes live under
+`remotes/`. All of it is plain Flipper `.ir` text — files round-trip with a
+Flipper and with the community IRDB.
 
-From then on the main loop also polls `usb_store_task()` every iteration, so
-a thumb drive can be hot-plugged at any time; tapping **Browse DB** from Home
-opens the DB Browser screen (folder/file navigation, tap-to-transmit) once a
-drive is mounted, or an "insert USB drive" state otherwise.
+## Architecture
 
-Supported protocols (v1, the Flipper set): NEC, NECext, Samsung32, RC5/RC5X,
-RC6, SIRC/SIRC15/SIRC20, Kaseikyo, RCA. The `.ir` database reader supports
-the same set; `NEC42`/`NEC42ext` entries are not supported and are skipped
-(counted and shown as "(unsupported entries hidden)" rather than crashing on
-unknown protocol names).
+One idea holds the whole thing together: **the universal currency is a raw
+timing array** (`uint32_t` µs durations, mark-first). Capture produces one,
+TX consumes one, and protocol decode/encode is a pure-logic layer on top —
+which is why unknown protocols are first-class citizens everywhere.
 
-## Design
+- `src/ir/` — capture/decode/encode/TX engine
+- `src/db/` — `.ir` parser/writer, directory index, entry→timings resolver
+- `src/remote/` — remote-file model (streamed rewrite: rename/reassign/delete)
+- `src/ui/` — LVGL v9 screens (32 KB pool: everything paginated, square corners)
+- `src/usb/` — polled USB host MSC driver (no TinyUSB; vendored from the
+  author's [usbmsc](https://github.com/evaderkrub/usbmsc)) + FatFs glue
+- `src/app/` — settings, polled TX repeat engine, assign flows
 
 Full design spec:
 [`docs/superpowers/specs/2026-07-05-wiliir-ir-toolset-design.md`](docs/superpowers/specs/2026-07-05-wiliir-ir-toolset-design.md).
-Verified on-hardware findings from bring-up:
-[`docs/hardware-notes.md`](docs/hardware-notes.md).
+The hardware-facing modules were built to the author's FreeWili 2
+board-support-package (wilibsp) convention from day one and have been
+harvested into it as `bsp/ir/` and `bsp/usbhost/` — see
+[`docs/harvest.md`](docs/harvest.md).
+
+## License
+
+MIT — see [LICENSE](LICENSE). Vendored third-party components (LVGL, FatFs,
+SEGGER RTT) keep their own permissive licenses, noted in the LICENSE file
+and in the vendored file headers.
 
 ## ⚠️ Responsible use
 
