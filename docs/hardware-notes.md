@@ -250,3 +250,25 @@ confirmed on. Enumeration, mount, DB browsing against a
 real Flipper-IRDB tree, and overrun behavior during enumeration all require
 a physical USB stick and are the top priority for whoever next has the
 board in hand.
+
+## USB action list for the pending hardware session
+
+In addition to the port/orientation check above, whoever next has the
+board in hand should also:
+
+- (a) Watch RTT for `ir_capture: overrun` DIAGs not just during hotplug
+  enumeration but also during large-directory DB Browser **rebuilds**
+  (opening a folder with many `.ir` files re-walks the FatFs directory
+  synchronously) — that FatFs walk is another synchronous-wait window that
+  could starve IR capture the same way enumeration can.
+- (b) Note that tap failures in the DB Browser are DIAG-only today: a bad
+  parse, an unsupported protocol, or a transmit error is logged over RTT
+  but produces no on-screen feedback — a human tapping a bad entry on the
+  actual touchscreen won't see anything happen. This is a known gap, not a
+  regression; fixing it is a Plan 3 candidate.
+- (c) If feasible, capture a stack high-water-mark reading during this
+  session. The deepest new call path added in Plan 2 is LVGL click handler
+  -> DB Browser rebuild -> `parse_file()`, which places a `FIL`, `DIR`, and
+  `FILINFO` on the stack simultaneously (all three are sizeable FatFs
+  structs) — this is the best real-world stress point for confirming the
+  task's stack allocation is adequate.

@@ -54,7 +54,13 @@ static bool parse_hex_le(const char *s, uint32_t *out) {
 
 static bool entry_valid(const ir_file_parser_t *p) {
     if (!p->in_entry) return false;
-    if (p->cur.is_raw) return p->cur.frequency > 0 && p->cur.timing_count >= 3;
+    if (p->cur.is_raw) {
+        // Carrier sanity: consumer IR lives at 30-56 kHz; accept a generous band.
+        // Out-of-band (incl. strtoul sign-wrap of negative values) => entry skipped,
+        // keeping garbage away from pio_sm_set_clkdiv (spec §8 TX safety).
+        return p->cur.frequency >= IR_FILE_FREQ_MIN && p->cur.frequency <= IR_FILE_FREQ_MAX
+            && p->cur.timing_count >= 3;
+    }
     return p->have_proto && p->have_addr && p->have_cmd;
 }
 
@@ -144,6 +150,8 @@ uint32_t ir_file_format_entry(const ir_file_entry_t *e, char *buf, uint32_t max)
             c & 0xFFu, (c >> 8) & 0xFFu, (c >> 16) & 0xFFu, (c >> 24) & 0xFFu);
         return (n > 0 && (uint32_t)n < max) ? (uint32_t)n : 0;
     }
+    if (e->frequency < IR_FILE_FREQ_MIN || e->frequency > IR_FILE_FREQ_MAX || e->timing_count < 3)
+        return 0;
     n = snprintf(buf, max,
         "#\nname: %s\ntype: raw\nfrequency: %lu\nduty_cycle: 0.330000\ndata:",
         e->name, (unsigned long)e->frequency);

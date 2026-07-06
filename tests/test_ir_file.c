@@ -163,5 +163,35 @@ int main(void) {
     char tiny[16];
     ASSERT_EQ(ir_file_format_entry(&in, tiny, sizeof tiny), 0);
 
+    // ---- Raw frequency clamp (final-review fix) ----
+    // "frequency: -1" sign-wraps via strtoul to 4294967295 -> out of band -> skipped.
+    ir_file_parser_init(&p);
+    ir_file_entry_t neg;
+    ir_file_parser_line(&p, "name: NegFreq", &neg);
+    ir_file_parser_line(&p, "type: raw", &neg);
+    ir_file_parser_line(&p, "frequency: -1", &neg);
+    ir_file_parser_line(&p, "data: 8996 4515 542 591 542 1701 542", &neg);
+    ASSERT_TRUE(!ir_file_parser_finish(&p, &neg));
+    ASSERT_EQ(p.skipped, 1);
+
+    // Absurdly large frequency (not a wrap, just out of band) -> skipped.
+    ir_file_parser_init(&p);
+    ir_file_entry_t huge;
+    ir_file_parser_line(&p, "name: HugeFreq", &huge);
+    ir_file_parser_line(&p, "type: raw", &huge);
+    ir_file_parser_line(&p, "frequency: 999999999", &huge);
+    ir_file_parser_line(&p, "data: 8996 4515 542 591 542 1701 542", &huge);
+    ASSERT_TRUE(!ir_file_parser_finish(&p, &huge));
+    ASSERT_EQ(p.skipped, 1);
+
+    // Writer: raw entry with frequency 0 or too few timings refuses to format.
+    ir_file_entry_t zero_freq = raw;
+    zero_freq.frequency = 0;
+    ASSERT_EQ(ir_file_format_entry(&zero_freq, fbuf, sizeof fbuf), 0);
+
+    ir_file_entry_t short_timing = raw;
+    short_timing.timing_count = 2;
+    ASSERT_EQ(ir_file_format_entry(&short_timing, fbuf, sizeof fbuf), 0);
+
     TEST_RETURN();
 }

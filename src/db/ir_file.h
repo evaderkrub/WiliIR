@@ -8,6 +8,14 @@
 
 #define IR_FILE_MAX_NAME 32u
 
+// Consumer IR carrier band, generously bounded (real remotes cluster around
+// 30-56 kHz). Anything outside this range in a raw entry's `frequency:` line
+// is rejected rather than fed to pio_sm_set_clkdiv, which silently wraps
+// out-of-range dividers under -DNDEBUG (e.g. strtoul sign-wrapping a
+// negative value to ~4.29e9) and can wedge the TX LED on for hours.
+#define IR_FILE_FREQ_MIN 10000u
+#define IR_FILE_FREQ_MAX 150000u
+
 typedef struct {
     char     name[IR_FILE_MAX_NAME];
     bool     is_raw;
