@@ -52,7 +52,9 @@ DRESULT disk_ioctl(BYTE pdrv, BYTE cmd, void *buff) {
 
 #if !FF_FS_NORTC
 DWORD get_fattime(void) {
-    // No RTC: fixed 2026-07-05 00:00:00 (bits: y-1980 << 25 | m << 21 | d << 16).
-    return ((DWORD)(2026 - 1980) << 25) | ((DWORD)7 << 21) | ((DWORD)5 << 16);
+    // No RTC: fixed placeholder date, matching ffconf.h's FF_NORTC_YEAR/MON/MDAY
+    // (bits: y-1980 << 25 | m << 21 | d << 16). Dead code today (FF_FS_NORTC is
+    // 1); kept for a future RTC.
+    return ((DWORD)(2026 - 1980) << 25) | ((DWORD)7 << 21) | ((DWORD)1 << 16);
 }
 #endif

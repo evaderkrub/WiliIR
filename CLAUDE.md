@@ -1,14 +1,17 @@
 # WiliIR — agent orientation
 
 Bare-metal FreeWili 2 (RP2350B) firmware: an IR receive/decode/transmit
-toolset (Plan 1: TX→RX loopback verified, 10/10 protocols; real-remote golden
-fixture pending) plus a USB thumb-drive `.ir` database (Plan 2: implemented —
-FatFs mount, DB browser, tap-to-transmit — but not yet hardware-verified; no
-USB stick was on hand during implementation, see `docs/hardware-notes.md`).
-Plan 3 (Learn screen, user-built universal remotes, Settings) is implemented
-— host tests green, firmware builds clean — but its hardware verification is
-Task 12's session (needs Dave on the bench); treat anything below not marked
-bench-verified as build-verified only.
+toolset (Plan 1: TX→RX loopback verified, 10/10 protocols, plus real-remote
+golden fixtures — `tests/test_ir_golden.c` pins three real-remote captures
+and a RAW negative) and a USB thumb-drive `.ir` database (Plan 2: FatFs
+mount, DB browser, tap-to-transmit — bench-verified 2026-07-05 evening) are
+both hardware-verified. Plan 3 (Learn screen, user-built universal remotes,
+Settings) is implemented and bench-verified 2026-07-06, with two named
+exceptions that are implemented but NOT hardware-verified: the
+`usb_store` mount-retry path (the bench session's first mount always
+succeeded, so the retry path was never exercised) and the stack high-water
+mark (not measured this session). See `docs/hardware-notes.md` for the
+evidence baseline.
 
 Read [`docs/superpowers/specs/2026-07-05-wiliir-ir-toolset-design.md`](docs/superpowers/specs/2026-07-05-wiliir-ir-toolset-design.md)
 for the design and [`docs/harvest.md`](docs/harvest.md) for the BSP
@@ -48,7 +51,7 @@ extraction contract (`src/ir/` → `wilibsp/bsp/ir/`, `src/usb/` →
 | `powershell -File tools/build.ps1` | configure + build `wiliir.uf2`/`.elf` |
 | `powershell -File tools/flash.ps1` | OpenOCD SWD program + verify + reset |
 | `powershell -File tools/rtt.ps1` | live SEGGER RTT console (Ctrl+C to stop) |
-| `powershell -File tools/test.ps1` | host unit tests (MinGW GCC + Ninja + CTest), 9 binaries |
+| `powershell -File tools/test.ps1` | host unit tests (MinGW GCC + Ninja + CTest), 14 binaries |
 
 Note: exercising the DB Browser (mount/browse/tap-to-send) on real hardware
 requires a FAT32 USB stick seated in one of the HP1/HP2 ports — without one,
@@ -84,7 +87,7 @@ threshold — Task 11 relocated three CPU-only FatFs scratch buffers
 (`screen_browser.c`'s `db_listing_t`, `db_index.c`'s 8 KB line buffer,
 `ir_file_write.c`'s 8 KB format buffer, ~29 KB combined) from `.bss` into
 PSRAM carve-outs (see `src/platform/psram_layout.h`), reclaiming free SRAM
-to **~32.9 KB** (measured via `arm-none-eabi-size -A wiliir.elf`:
+to **32,936 B (~32 KiB)** (measured via `arm-none-eabi-size -A wiliir.elf`:
 `.ram_vector_table`+`.text`+`.data`+`.bss`+`.heap`+`.stack_dummy` vs. the
 512 KB RAM region). Re-measure before adding more Plan 3/4 features (more
 LVGL widgets, remote builder screens); don't assume this margin holds, and
