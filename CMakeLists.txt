@@ -59,6 +59,8 @@ add_executable(wiliir
     src/app/ir_sender.c
     src/app/settings_store.c
     src/app/led_flash.c
+    src/remote/remote_model.c
+    src/remote/remote_store.c
     src/usb/usb_core.c
     src/usb/usb_hcd.c
     src/usb/usb_hub.c

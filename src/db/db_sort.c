@@ -4,16 +4,19 @@
 #include <string.h>
 #include <ctype.h>
 
-int db_entry_cmp(const void *pa, const void *pb) {
-    const db_entry_t *a = pa, *b = pb;
-    if (a->is_dir != b->is_dir) return a->is_dir ? -1 : 1;
-    const char *x = a->name, *y = b->name;
+int db_ci_cmp(const char *x, const char *y) {
     while (*x && *y) {
         int cx = tolower((unsigned char)*x), cy = tolower((unsigned char)*y);
         if (cx != cy) return cx - cy;
         x++; y++;
     }
     return (unsigned char)*x - (unsigned char)*y;
+}
+
+int db_entry_cmp(const void *pa, const void *pb) {
+    const db_entry_t *a = pa, *b = pb;
+    if (a->is_dir != b->is_dir) return a->is_dir ? -1 : 1;
+    return db_ci_cmp(a->name, b->name);
 }
 
 void db_listing_sort(db_listing_t *l) {

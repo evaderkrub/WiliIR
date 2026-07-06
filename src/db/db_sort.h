@@ -15,6 +15,7 @@ typedef struct {
     uint32_t dropped;         // over-cap or over-length entries not listed
 } db_listing_t;
 
+int  db_ci_cmp(const char *a, const char *b);     // case-insensitive strcmp
 int  db_entry_cmp(const void *a, const void *b);  // dirs first, then name (ci)
 void db_listing_sort(db_listing_t *l);
 bool db_name_is_ir(const char *name);             // "*.ir", case-insensitive

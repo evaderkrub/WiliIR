@@ -27,5 +27,9 @@ int main(void) {
     ASSERT_TRUE(!db_name_is_ir(".ir"));      // needs a stem
     ASSERT_TRUE(!db_name_is_ir("ir"));
 
+    ASSERT_TRUE(db_ci_cmp("alpha", "ALPHA") == 0);
+    ASSERT_TRUE(db_ci_cmp("alpha", "beta") < 0);
+    ASSERT_TRUE(db_ci_cmp("Gamma", "beta") > 0);
+
     TEST_RETURN();
 }

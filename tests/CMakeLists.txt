@@ -52,3 +52,8 @@ add_test(NAME ir_resolve COMMAND test_ir_resolve)
 add_executable(test_ir_trace test_ir_trace.c ${SRC}/ui/ir_trace.c)
 target_include_directories(test_ir_trace PRIVATE ${SRC}/ui ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME ir_trace COMMAND test_ir_trace)
+
+add_executable(test_remote_model test_remote_model.c ${SRC}/remote/remote_model.c
+    ${SRC}/db/ir_file.c ${SRC}/ir/ir_protocols.c)
+target_include_directories(test_remote_model PRIVATE ${SRC}/remote ${SRC}/db ${SRC}/ir ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME remote_model COMMAND test_remote_model)

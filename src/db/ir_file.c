@@ -25,12 +25,14 @@ static const char *skip_ws(const char *s) {
     return s;
 }
 
-// Copy src into dst (max bytes incl. NUL), trimming trailing \r/space/tab.
+// Copy src into dst (max bytes incl. NUL), trimming trailing \r/\n/space/tab
+// (fgets/f_gets-shaped callers hand lines with the newline still attached).
 static void copy_trim(char *dst, size_t max, const char *src) {
     size_t n = 0;
     while (src[n] && n < max - 1) { dst[n] = src[n]; n++; }
     dst[n] = 0;
-    while (n > 0 && (dst[n-1] == '\r' || dst[n-1] == ' ' || dst[n-1] == '\t'))
+    while (n > 0 && (dst[n-1] == '\r' || dst[n-1] == '\n' ||
+                     dst[n-1] == ' ' || dst[n-1] == '\t'))
         dst[--n] = 0;
 }
 
