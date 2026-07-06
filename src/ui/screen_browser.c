@@ -193,6 +193,8 @@ void screen_browser_create(void) {
 }
 
 void screen_browser_poll(void) {
+    if (ui_modal_active()) return;   // never rebuild under a live modal;
+                                     // mount edges are handled after it closes
     bool m = usb_store_mounted();
     if (m == s_was_mounted) return;
     s_was_mounted = m;
