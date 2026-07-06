@@ -38,10 +38,15 @@ add_executable(wiliir
     src/ir/ir_capture.c
     src/ir/ir_tx_pack.c
     src/ir/ir_tx.c
+    src/usb/usb_core.c
+    src/usb/usb_hcd.c
+    src/usb/usb_hub.c
+    src/usb/usb_msc.c
+    src/usb/usb_parse.c
     third_party/segger_rtt/SEGGER_RTT.c
     third_party/segger_rtt/SEGGER_RTT_printf.c
 )
-target_include_directories(wiliir PRIVATE src src/ir third_party/segger_rtt)
+target_include_directories(wiliir PRIVATE src src/ir src/usb third_party/segger_rtt)
 pico_generate_pio_header(wiliir ${CMAKE_CURRENT_LIST_DIR}/src/leds/ws2812.pio)
 pico_generate_pio_header(wiliir ${CMAKE_CURRENT_LIST_DIR}/src/ir/ir_capture.pio)
 pico_generate_pio_header(wiliir ${CMAKE_CURRENT_LIST_DIR}/src/ir/ir_tx.pio)

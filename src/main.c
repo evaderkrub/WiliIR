@@ -9,6 +9,8 @@
 #include "ir/ir_decode.h"
 #include "ir/ir_tx.h"
 #include "ir/ir_encode.h"
+#include "platform/ioexp.h"
+#include "usb/usb_msc.h"
 #include "lvgl.h"
 #include "pico/stdlib.h"
 
@@ -86,6 +88,8 @@ int main(void) {
 
     ir_capture_init();
     ir_tx_init(38000);
+    ioexp_usb_pwr(true);
+    usb_msc_init();
 #if IR_SELFTEST
     ir_selftest();
 #endif
@@ -96,6 +100,16 @@ int main(void) {
     ir_message_t all[4];
     while (true) {
         lvgl_port_run();
+        usb_msc_task();
+        static bool usb_was_ready = false;
+        if (usb_msc_ready() != usb_was_ready) {
+            usb_was_ready = !usb_was_ready;
+            if (usb_was_ready)
+                DIAG("usb: drive ready [%s] %lu blocks x %lu\n", usb_msc_drive_name(),
+                     (unsigned long)usb_msc_block_count(), (unsigned long)usb_msc_block_size());
+            else
+                DIAG("usb: drive removed\n");
+        }
         if (ir_capture_poll(&frame)) {
             uint32_t k = ir_decode_all(frame.durs, frame.count, all, 4);
             DIAG("ir: frame %lu edges%s", (unsigned long)frame.count,

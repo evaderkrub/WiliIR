@@ -35,4 +35,8 @@ void ioexp_mic_pwr(bool on);
 // the TX LED driver). Off at power-on and after ioexp_init(); ir_capture_init()
 // turns it on. Pin table: sensorview ioexp_pcal6524.h (IOEXP_IR_PWR = P2_0).
 void ioexp_ir_pwr(bool on);
+// USB host port power (CH334F hub rails): HP1 = P0 bit 0, HP2 = P1 bit 4,
+// both active-high (pin table: sensorview ioexp_pcal6524.h). Off at power-on;
+// usb_store_init() turns both on before enumeration.
+void ioexp_usb_pwr(bool on);
 #endif

@@ -138,3 +138,56 @@ hand):
   host test binaries currently pass on synthetic timing fixtures only; this
   step adds real-world jitter coverage on top. Skipped so far — requires a
   human pressing buttons on real remotes near the board.
+
+# Hardware notes — USB port power (Task 2, Plan 2)
+
+## Root cause: USB-A ports are power-gated behind the PCAL6524 too
+
+Same trap as the IR rail (Root cause 1 above): the CH334F USB hub's two
+downstream USB-A port power rails (HP1, HP2) are gated by the expander and
+are off at power-on. Per the brief (sensorview's `ioexp_pcal6524.h` pin
+table): HP1 = P0 bit 0, HP2 = P1 bit 4, both active-high. Added
+`ioexp_usb_pwr(bool)` (mirrors `ioexp_ir_pwr`/`ioexp_mic_pwr`): ORs
+`P0_HP1_EN` into a new `s_p0` Port-0 shadow and `P1_HP2_EN` into the
+existing `s_p1` shadow, then rewrites both output registers. Confirmed on
+hardware: `ioexp: USB HP1(P0_0)+HP2(P1_4) -> 1` appears in RTT right after
+`ir_tx: init ...`, i.e. before the boot selftest runs.
+
+## Enumeration smoke: no drive seen in this session
+
+Two bounded RTT windows were captured after flashing (first ~20 s spanning
+boot through the end of the IR selftest and into the live-decode loop;
+second ~25 s attached later while the board was already running). Neither
+showed a `usb: drive ready [...]` line — `usb_msc_task()` is polled every
+loop iteration alongside `lvgl_port_run()`, so absence of that line across
+~45 s of combined observation means the polled usbmsc driver never saw a
+device attach on whichever port the stick was in.
+
+```
+--- RTT connected (port 9090) ---
+ioexp: init ok (LCD reset released; CC1101 + 433 MHz antenna default)
+psram: 8192 KiB, selftest PASS
+ft6336: init ok id=0x64
+wiliir: hello up
+ioexp: IR_PWR (P2_0) -> 1
+ir_capture: init pio2 sm=0 dma=1 pin=24
+ir_tx: init pio2 sm=1 dma=2 pin=20
+ioexp: USB HP1(P0_0)+HP2(P1_4) -> 1
+selftest NEC: PASS (got NEC A:0x4 C:0x8)
+... (all 10 protocols PASS) ...
+selftest: 10/10 protocols round-tripped
+wiliir: live IR decode running
+```
+
+followed by a second, later window with `--- RTT connected (port 9090) ---`
+and no further lines (no IR traffic, no USB event) in ~25 s.
+
+The boot selftest stayed 10/10 and no `ir_capture: overrun` lines appeared
+in either window, so USB polling is not starving IR capture — this looks
+like either no thumb drive was physically inserted, or it was inserted in
+a port/orientation the hub didn't like. This session did not physically
+swap the stick to the other USB-A port (HP1 vs HP2) — that requires a
+human at the board. **Action item for whoever has the board next:** confirm
+a FAT32 stick is seated in a USB-A port, try both ports, and re-run
+`tools/rtt.ps1` to confirm the `usb: drive ready [...]` line and blocks
+line appear; update this note with which port(s) work.
