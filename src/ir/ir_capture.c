@@ -19,6 +19,7 @@ static uint32_t s_tail;
 static bool s_next_is_low;             // PIO pushes low-duration first
 static ir_frame_builder_t s_fb;
 static uint64_t s_last_edge_us;
+static uint32_t s_overruns;      // see ir_capture_overruns()
 
 void ir_capture_init(void) {
     // Power the IR rail (feeds the IR receiver, and possibly the TX LED
@@ -73,6 +74,14 @@ static uint32_t dma_head(void) {
 
 bool ir_capture_poll(ir_frame_t *out) {
     uint32_t head = dma_head();
+    uint32_t backlog = (head - s_tail) & (IR_RING_LEN - 1u);
+    if (backlog >= IR_RING_LEN / 2u) {
+        // Starved: cannot rule out a DMA lap, so parity is untrustworthy.
+        s_overruns++;
+        DIAG("ir_capture: overrun (backlog %lu), resync\n", (unsigned long)backlog);
+        ir_capture_start();              // clean restart: PIO PC, DMA, parity, builder
+        return false;
+    }
     bool drained = false;
     while (s_tail != head) {
         drained = true;
@@ -99,3 +108,5 @@ bool ir_capture_poll(ir_frame_t *out) {
     }
     return false;
 }
+
+uint32_t ir_capture_overruns(void) { return s_overruns; }

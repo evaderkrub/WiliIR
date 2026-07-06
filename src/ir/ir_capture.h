@@ -11,4 +11,11 @@ void ir_capture_stop(void);            // halt (e.g. while transmitting)
 // Drain new edge durations into the frame builder. Returns true when a
 // complete frame (burst ended by a >=IR_GAP_US gap) is ready in *out.
 bool ir_capture_poll(ir_frame_t *out);
+// Cumulative overrun count since init. An overrun means ir_capture_poll found
+// the DMA ring more than half full (poll starvation): the backlog was dropped
+// and capture restarted, because a full lap cannot be detected after the fact
+// and an odd missed word count would invert mark/space parity from then on.
+// Keep poll cadence such that this stays 0 (at TSOP edge rates, the ring
+// covers roughly half a second of continuous signal).
+uint32_t ir_capture_overruns(void);
 #endif
