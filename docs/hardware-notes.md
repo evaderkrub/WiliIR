@@ -183,8 +183,15 @@ followed by a second, later window with `--- RTT connected (port 9090) ---`
 and no further lines (no IR traffic, no USB event) in ~25 s.
 
 The boot selftest stayed 10/10 and no `ir_capture: overrun` lines appeared
-in either window, so USB polling is not starving IR capture — this looks
-like either no thumb drive was physically inserted, or it was inserted in
+in either window during idle USB polling, validating that idle-state register-read
+polling does not starve IR capture. However, the enumeration-active case
+(hcd_bus_reset, core_enumerate, hub port-reset polling with synchronous waits
+up to seconds) has not been exercised and remains the critical poll-starvation
+scenario that the ir_capture_overrun guard was added for. When a stick is
+first inserted, transient `ir_capture: overrun` lines during enumeration are
+possible and acceptable — the guard resyncs the ring. Task 3/7 hardware runs
+must record whether any overruns appear. The lack of `usb: drive ready` output
+suggests either no thumb drive was physically inserted, or it was inserted in
 a port/orientation the hub didn't like. This session did not physically
 swap the stick to the other USB-A port (HP1 vs HP2) — that requires a
 human at the board. **Action item for whoever has the board next:** confirm
