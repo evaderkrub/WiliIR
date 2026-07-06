@@ -263,6 +263,7 @@ void screen_remote_create(void) {
 }
 
 void screen_remote_poll(void) {
+    if (ui_modal_active()) return;   // never rebuild under a live modal
     bool m = usb_store_mounted();
     if (m == s_was_mounted) return;
     s_was_mounted = m;
