@@ -251,6 +251,46 @@ real Flipper-IRDB tree, and overrun behavior during enumeration all require
 a physical USB stick and are the top priority for whoever next has the
 board in hand.
 
+## UPDATE — hardware session 2026-07-05 evening: ALL VERIFIED
+
+The stick + touchscreen session ran (operator at the bench, agent watching
+RTT). Results, in the order the section above asked for them:
+
+- **Enumeration + mount: PASS.** FAT32 stick behind the CH334F hub:
+  `usb_store: [ USB] mount OK` followed by the root listing (six entries
+  including `Flipper-IRDB/` and `Roku_Standalone.ir`). Hotplug insert while
+  the firmware was running mounted cleanly on the ready edge.
+- **Overruns during enumeration and during large-directory rebuilds: ZERO.**
+  No `ir_capture: overrun` line appeared at any point in the session — not
+  during hotplug enumeration, not while walking the 118-entry
+  `Flipper-IRDB/TVs/` directory.
+- **Real-remote live decode: PASS.** A physical remote (extended-NEC device,
+  address 0xC7EA) decoded consistently across ~20 button presses
+  (`ir: frame 67 edges | NECext A:0xC7EA C:...`). This closes Plan 1's
+  "pressing real remote buttons prints live decodes" exit criterion. (The
+  golden *timing-array* fixture for the host tests is still pending — the
+  live-decode DIAG prints decoded fields, not raw durations.)
+- **Tap-to-send loopback: PASS.** Browser tap on `Vol_up` from a `.ir` file:
+  `browser: send [Vol_up] ok` immediately followed by the on-board receiver
+  decoding the transmission as `NECext A:0xC7EA C:0xF00F` — the same address
+  as the operator's physical remote, i.e. the file targets the same device
+  family and the whole stick → FatFs → parser → encoder → TX → RX → decoder
+  chain is verified end-to-end.
+- **Two LVGL memory bugs found and fixed during the session** (both
+  hardware-only manifestations, invisible to host tests):
+  1. `727d913` — rendering one list button per directory entry exhausted the
+     32 KB LVGL pool on real IRDB directories (49-118 entries):
+     `lv_realloc: couldn't reallocate memory` + OOM assert. Fixed by
+     paginating the browser list (18 rows + MORE button, bounded memory).
+  2. `9740c65` — the list's theme-default rounded-corner child clipping made
+     LVGL composite through ~11 KB intermediate draw-layer buffers the pool
+     couldn't spare (`lv_draw_layer_alloc_buf` warning flood while
+     scrolling). Fixed by squaring the list corners (`radius 0`,
+     `clip_corner false`) — direct-to-buffer rendering, zero extra memory.
+  Lesson for Plan 3 screens: with a 32 KB LVGL pool, avoid unbounded widget
+  counts and avoid styles that force draw layers (clip_corner, transforms,
+  opacity layers).
+
 ## USB action list for the pending hardware session
 
 In addition to the port/orientation check above, whoever next has the
