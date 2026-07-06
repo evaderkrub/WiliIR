@@ -57,3 +57,7 @@ add_executable(test_remote_model test_remote_model.c ${SRC}/remote/remote_model.
     ${SRC}/db/ir_file.c ${SRC}/ir/ir_protocols.c)
 target_include_directories(test_remote_model PRIVATE ${SRC}/remote ${SRC}/db ${SRC}/ir ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME remote_model COMMAND test_remote_model)
+
+add_executable(test_ir_golden test_ir_golden.c ${SRC}/ir/ir_decode.c ${SRC}/ir/ir_protocols.c)
+target_include_directories(test_ir_golden PRIVATE ${SRC}/ir ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME ir_golden COMMAND test_ir_golden)

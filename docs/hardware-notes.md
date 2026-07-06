@@ -312,3 +312,63 @@ board in hand should also:
   `FILINFO` on the stack simultaneously (all three are sizeable FatFs
   structs) — this is the best real-world stress point for confirming the
   task's stack allocation is adequate.
+
+## UPDATE — hardware session 2026-07-06: Plan 3 verified on the bench
+
+Full-stack session on the Plan 3 firmware (branch `plan3-ui-remote`,
+operator at the bench, agent watching RTT). Boot smoke first: PSRAM selftest
+PASS with the relocated scratch buffers, `selftest: 10/10 protocols
+round-tripped`, mount OK.
+
+- **Learn screen: PASS.** Live captures from three sources: the known
+  extended-NEC remote (A:0xC7EA, many keys), a second extended-NEC device
+  (A:0xC0E0), and a 35-edge unknown-protocol remote (1 ms header, ~500/1480 us
+  bits) that correctly fell through to RAW. Trace rendered; decode labels
+  matched RTT. `ovr` stayed **0** for the entire session (operator-confirmed
+  on the info line) — including keyboard entry, file rewrites, and hotplug.
+  This also answers action item (a) above: no overruns during any rebuild.
+- **TX replay: PASS** (operator-confirmed; the replay re-captures itself and
+  refreshes the decode label — visible loopback).
+- **SAVE: PASS.** `learn: save [Learn_NN] ok` through Learn_06;
+  `0:/learned.ir` browsable and its entries transmit
+  (`browser: send [Learn_06] ok` + matching loopback decode `C:0xFC03`).
+- **Learn ASSIGN (keyboard flow): PASS.**
+  `learn: assign [tpm] -> 0:/remotes/roku.ir ok` — and the assigned button
+  is the *unknown-protocol* capture: tapping `tpm` on the grid replayed the
+  same 35-edge pattern (`remote: send [tpm] ok` + 35-edge RAW re-capture).
+  Learn -> assign -> replay of an undecodable protocol from a universal
+  remote button: the unified raw-timing architecture's headline feature,
+  verified.
+- **Remote builder: PASS.** Remote created via keyboard (`roku.ir`), buttons
+  added by browser long-press (`browser: assign-target [Power/Up/Back] ok`),
+  grid taps transmit with loopback decodes. Rename verified by the operator
+  (grid updated); delete exercised in the same edit session.
+- **Settings: PASS.** `0:/wiliir.cfg` created on first change and survived a
+  power cycle (present in the post-reboot root listing). Repeat count 3
+  produced exactly **3 loopback frames per send** on both browser taps and
+  grid taps (`send ok` + 3x `ir: frame 67 edges | ...`).
+- **Hotplug: PASS.** `usb_store: drive removed, unmounted` on pull, clean
+  remount with full root listing on replug, mid-session on the remote grid.
+  (First mount succeeded, so the Task 11 mount-retry path was not exercised
+  — implemented but unverified.)
+- **Golden fixtures captured and landed.** Four raw dumps from the session
+  became `tests/test_ir_golden.c`: two keys from the 0xC7EA remote, one from
+  the 0xC0E0 remote (all three decode to the exact live values), and the
+  35-edge unknown signal as a negative fixture (must not match any decoder).
+  All pass on the host — the decoders are now pinned to off-board hardware,
+  closing the Plan 1 follow-up and superseding the "golden fixture pending"
+  note in the 2026-07-05 section. Action item (b) above is also closed:
+  send/save/assign results now show as on-screen toasts.
+- **Session tooling note:** the agent-side RTT capture helper originally ran
+  `tools/rtt.ps1` inside a background job and killed the job on timeout —
+  orphaning the spawned OpenOCD, which held port 9090 and silently consumed
+  all RTT output for subsequent windows. Fix: invoke `rtt.ps1 -Seconds N`
+  directly (its own timed mode cleans up its OpenOCD). Symptom to recognize:
+  "RTT connected" banners with permanently empty output while the firmware
+  is demonstrably alive.
+- **Not measured:** stack high-water mark (action item (c) above) — still
+  open; nothing in the session suggested distress, but it remains unproven.
+
+Bottom line: every Plan 3 feature is hardware-verified except the
+mount-retry path (needs a stick that fails its first mount) and the stack
+watermark. SRAM: 32,936 B free at link after the PSRAM relocation.
