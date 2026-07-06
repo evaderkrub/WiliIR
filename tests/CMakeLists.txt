@@ -31,3 +31,7 @@ add_test(NAME ir_frame COMMAND test_ir_frame)
 add_executable(test_ir_tx_pack test_ir_tx_pack.c ${SRC}/ir/ir_tx_pack.c)
 target_include_directories(test_ir_tx_pack PRIVATE ${SRC}/ir ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME ir_tx_pack COMMAND test_ir_tx_pack)
+
+add_executable(test_ir_file test_ir_file.c ${SRC}/db/ir_file.c ${SRC}/ir/ir_protocols.c)
+target_include_directories(test_ir_file PRIVATE ${SRC}/ir ${SRC}/db ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME ir_file COMMAND test_ir_file)
