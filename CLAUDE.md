@@ -21,10 +21,12 @@ extraction contract (`src/ir/` → `wilibsp/bsp/ir/`, `src/usb/` →
 
 ## Repo map
 
-- `src/ir/` — capture/decode/encode/TX engine (harvest-ready, `bsp/ir/`).
+- `src/ir/` — capture/decode/encode/TX engine (harvested into `wilibsp`
+  `bsp/ir/` 2026-07-06, bench-verified there via `apps/hello_ir`).
 - `src/usb/` — vendored polled USB host driver (`usb_core/hcd/hub/msc/parse`)
   + `msc_disk.c` FatFs diskio glue + `usb_store.{c,h}` mount manager
-  (harvest-ready, `bsp/usbhost/`).
+  (harvested into `wilibsp` `bsp/usbhost/` 2026-07-06, bench-verified there
+  via `apps/hello_usbdrive`; see `docs/harvest.md`).
 - `third_party/fatfs/` — vendored FatFs (R0.15b) sitting on `msc_disk.c`.
 - `src/db/` — `.ir` parser/writer + directory index/sort (pure logic in
   `ir_file`/`db_sort`/`ir_resolve`; FatFs-backed `db_index`/`ir_file_write`

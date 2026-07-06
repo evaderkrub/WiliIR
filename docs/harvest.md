@@ -5,6 +5,23 @@ contract"): every hardware-facing IR module is written so `wilibsp`'s
 `freewili2-add-driver` skill can lift it into `bsp/ir/` with minimal rework.
 This doc is the map for doing that lift.
 
+## Status: harvested 2026-07-06
+
+The lift described below is done. `wilibsp` branch `harvest-ir-usbhost`
+carries it in five commits: `e36b5fb` (pure IR engine + 11 host tests),
+`bad5877` (capture/TX PIO drivers + `ioexp`/`board.h`/`fw2.h` wiring),
+`1e21308` (`apps/hello_ir` demo, bench-verified: 6/6 NEC TX→RX loopback
+pairs, `ovr 0`), `ea5ffb1` (`src/usb/` → `bsp/usbhost/` + FatFs R0.15b
+vendoring), `ca551d9` (`apps/hello_usbdrive` demo, bench-verified: mount OK
++ full root listing + correct `.ir` count). Target locations:
+`wilibsp/bsp/ir/` (this module map) and `wilibsp/bsp/usbhost/` (the USB
+host stack below). One post-contract addition rode along beyond the
+original map: `src/db/ir_resolve.{c,h}` (the pure entry→timings resolver
+that replaced `ir_file_send`) travelled with `ir_file`/`db_sort` into
+`bsp/ir/`, since it is pure and host-tested like its neighbors. See
+`wilibsp/docs/hardware/catalog.md` and `wilibsp/docs/drivers/{ir,usbhost}.md`
+for the harvested-side docs.
+
 ## Module map
 
 | WiliIR file | wilibsp target | Depends on |
@@ -14,7 +31,7 @@ This doc is the map for doing that lift.
 | `src/ir/ir_tx.{c,h}`, `ir_tx.pio` | `bsp/ir/` | `platform/board.h` (`PIN_IR_TX`), `platform/diag.h`, pio2 + 1 SM + 1 DMA channel |
 | `src/usb/usb_{core,hcd,hub,msc,parse}.{c,h}` | `bsp/usbhost/` | Pico SDK only (self-contained vendored driver, polled) |
 | `src/usb/msc_disk.c`, `src/usb/usb_store.{c,h}` | `bsp/usbhost/` | usbmsc + FatFs + `platform/ioexp.h` (`ioexp_usb_pwr`) + `platform/diag.h` |
-| `src/db/ir_file.{c,h}`, `src/db/db_sort.{c,h}` | `bsp/ir/` (pure; tests travel) | C11 stdlib + `ir_types.h` |
+| `src/db/ir_file.{c,h}`, `src/db/db_sort.{c,h}`, `src/db/ir_resolve.{c,h}` (post-contract addition, harvested 2026-07-06) | `bsp/ir/` (pure; tests travel) | C11 stdlib + `ir_types.h` / `ir_file.h` |
 | `src/db/db_index.{c,h}`, `src/db/ir_file_write.{c,h}` | app-level (not BSP) | FatFs + ir engine |
 
 `src/app/`, `src/remote/`, and `src/ui/` are app-level and NOT part of the
