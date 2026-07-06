@@ -43,3 +43,8 @@ add_test(NAME db_sort COMMAND test_db_sort)
 add_executable(test_settings test_settings.c ${SRC}/app/settings.c)
 target_include_directories(test_settings PRIVATE ${SRC} ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME settings COMMAND test_settings)
+
+add_executable(test_ir_resolve test_ir_resolve.c ${SRC}/db/ir_resolve.c
+    ${SRC}/ir/ir_encode.c ${SRC}/ir/ir_decode.c ${SRC}/ir/ir_protocols.c)
+target_include_directories(test_ir_resolve PRIVATE ${SRC}/ir ${SRC}/db ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME ir_resolve COMMAND test_ir_resolve)

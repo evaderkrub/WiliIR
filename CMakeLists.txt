@@ -50,8 +50,9 @@ add_executable(wiliir
     src/db/ir_file.c
     src/db/db_sort.c
     src/db/db_index.c
-    src/db/ir_file_send.c
+    src/db/ir_resolve.c
     src/app/settings.c
+    src/app/ir_sender.c
     src/app/settings_store.c
     src/usb/usb_core.c
     src/usb/usb_hcd.c

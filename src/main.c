@@ -12,6 +12,7 @@
 #include "ir/ir_encode.h"
 #include "usb/usb_store.h"
 #include "app/settings.h"
+#include "app/ir_sender.h"
 #include "ui/nav.h"
 #include "ui/screen_home.h"
 #include "ui/screen_browser.h"
@@ -105,6 +106,7 @@ int main(void) {
     while (true) {
         lvgl_port_run();
         usb_store_task();
+        ir_sender_poll();
         if (usb_store_mounted()) {
             if (!cfg_tried) { cfg_tried = true; settings_load(); }
         } else {

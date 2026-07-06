@@ -5,7 +5,7 @@
 #include "ui/screen_browser.h"
 #include "ui/nav.h"
 #include "db/db_index.h"
-#include "db/ir_file_send.h"
+#include "app/ir_sender.h"
 #include "usb/usb_store.h"
 #include "platform/diag.h"
 #include "lvgl.h"
@@ -79,7 +79,7 @@ static void on_button(lv_event_t *e) {
         DIAG("browser: load entry %lu failed\n", (unsigned long)i);
         return;
     }
-    bool ok = ir_file_entry_send(&s_entry);
+    bool ok = ir_sender_send(&s_entry);
     DIAG("browser: send [%s] %s\n", s_entry.name, ok ? "ok" : "busy/fail");
 }
 
