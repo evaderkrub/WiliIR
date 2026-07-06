@@ -12,6 +12,8 @@
 #include "usb/usb_store.h"
 #include "remote/remote_store.h"
 #include "platform/diag.h"
+#include "platform/psram.h"
+#include "platform/psram_layout.h"
 #include "lvgl.h"
 #include <stdio.h>
 #include <string.h>
@@ -24,7 +26,8 @@ static char s_file[BROWSER_PATH_MAX + DB_NAME_MAX];
 static bool s_buttons_mode;
 static bool s_was_mounted;
 static uint32_t s_page;
-static db_listing_t s_list;       // ~13 KB static, single instance
+// ~13 KB, single instance: parked in PSRAM (PSRAM_DB_LISTING_OFF), not SRAM.
+static db_listing_t *const s_list = (db_listing_t *)(PSRAM_BASE + PSRAM_DB_LISTING_OFF);
 static db_buttons_t s_btns;
 static ir_file_entry_t s_entry;   // ~2.3 KB scratch for taps
 
@@ -48,8 +51,8 @@ static void on_back(lv_event_t *e) {
 
 static void on_entry(lv_event_t *e) {
     uint32_t i = (uint32_t)(uintptr_t)lv_event_get_user_data(e);
-    if (i >= s_list.count) return;
-    const db_entry_t *en = &s_list.e[i];
+    if (i >= s_list->count) return;
+    const db_entry_t *en = &s_list->e[i];
     size_t len = strlen(s_path);
     bool slash = s_path[len - 1] == '/';
     if (en->is_dir) {
@@ -68,7 +71,7 @@ static void on_entry(lv_event_t *e) {
 // last page. Row count comes from whichever listing is active.
 static void on_more(lv_event_t *e) {
     (void)e;
-    uint32_t count = s_buttons_mode ? s_btns.count : s_list.count;
+    uint32_t count = s_buttons_mode ? s_btns.count : s_list->count;
     uint32_t pages = (count + BROWSER_PAGE_ROWS - 1) / BROWSER_PAGE_ROWS;
     if (pages == 0) pages = 1;
     s_page = (s_page + 1) % pages;
@@ -169,11 +172,11 @@ static void rebuild(void) {
         }
     } else {
         ui_header(scr, s_path, on_back);
-        if (!db_index_list(s_path, &s_list)) {
+        if (!db_index_list(s_path, s_list)) {
             lv_list_add_text(list, "read error");
             return;
         }
-        uint32_t count = s_list.count;
+        uint32_t count = s_list->count;
         uint32_t pages = count ? (count + BROWSER_PAGE_ROWS - 1) / BROWSER_PAGE_ROWS : 1;
         if (s_page >= pages) s_page = 0;
         uint32_t start = s_page * BROWSER_PAGE_ROWS;
@@ -181,8 +184,8 @@ static void rebuild(void) {
         if (end > count) end = count;
         for (uint32_t i = start; i < end; i++) {
             lv_obj_t *b = lv_list_add_button(list,
-                s_list.e[i].is_dir ? LV_SYMBOL_DIRECTORY : LV_SYMBOL_FILE,
-                s_list.e[i].name);
+                s_list->e[i].is_dir ? LV_SYMBOL_DIRECTORY : LV_SYMBOL_FILE,
+                s_list->e[i].name);
             lv_obj_add_event_cb(b, on_entry, LV_EVENT_CLICKED, (void *)(uintptr_t)i);
         }
         if (count > BROWSER_PAGE_ROWS) {
@@ -193,7 +196,7 @@ static void rebuild(void) {
             lv_obj_add_event_cb(m, on_more, LV_EVENT_CLICKED, NULL);
         }
         if (s_page + 1 == pages) {
-            if (s_list.dropped) lv_list_add_text(list, "(listing truncated)");
+            if (s_list->dropped) lv_list_add_text(list, "(listing truncated)");
         }
     }
 }

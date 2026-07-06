@@ -1,11 +1,15 @@
 // src/db/db_index.c
 #include "db_index.h"
 #include "ff.h"
+#include "platform/psram.h"
+#include "platform/psram_layout.h"
 #include <string.h>
 
 // Raw .ir "data:" lines routinely run to thousands of characters — one line
-// buffer for the whole module (single-threaded main loop).
-static char s_line[8192];
+// buffer for the whole module (single-threaded main loop). Parked in PSRAM
+// (PSRAM_DB_LINE_OFF), not SRAM.
+#define DB_LINE_BUF_LEN 8192u
+static char *const s_line = (char *)(PSRAM_BASE + PSRAM_DB_LINE_OFF);
 static ir_file_entry_t s_scratch;
 
 bool db_index_list(const char *path, db_listing_t *out) {
@@ -42,7 +46,7 @@ static bool parse_file(const char *path, entry_cb_t cb, void *ctx, uint32_t *ski
     ir_file_parser_init(&p);
     uint32_t idx = 0;
     bool go = true;
-    while (go && f_gets(s_line, sizeof s_line, &f)) {
+    while (go && f_gets(s_line, DB_LINE_BUF_LEN, &f)) {
         // f_gets keeps the trailing \n; the parser trims \r and the \n is
         // stripped here so key matching sees clean lines.
         size_t n = strlen(s_line);

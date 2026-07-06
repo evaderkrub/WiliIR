@@ -1,9 +1,10 @@
 // src/ui/screen_learn.c — Learn: live decode + logic trace + replay.
-// The trace framebuffer lives in PSRAM (first 128 KB of the map — nothing
-// else uses PSRAM yet; the boot selftest scribbles the first 64 KB before
+// The trace framebuffer lives in PSRAM (PSRAM_LEARN_TRACE_OFF, the first
+// 128 KB of the map — the boot selftest scribbles the first 64 KB before
 // the UI exists) and is blitted straight to the panel with st7796_blit_rect.
-// See the plan's "trace-blit strategy" note for why the DRAW_POST_END hook
-// and the two poll guards exist.
+// See platform/psram_layout.h for the full PSRAM carve-out map. See the
+// plan's "trace-blit strategy" note for why the DRAW_POST_END hook and the
+// two poll guards exist.
 #include "ui/screen_learn.h"
 #include "ui/ui_common.h"
 #include "ui/nav.h"
@@ -21,6 +22,7 @@
 #include "db/db_index.h"
 #include "display/st7796.h"
 #include "platform/psram.h"
+#include "platform/psram_layout.h"
 #include "platform/diag.h"
 #include "lvgl.h"
 #include <stdio.h>
@@ -34,7 +36,7 @@
 #define TRACE_FG 0xE007u
 #define TRACE_BG 0x0000u
 
-static uint16_t *const s_fb = (uint16_t *)PSRAM_BASE;   // TRACE_W*TRACE_H px
+static uint16_t *const s_fb = (uint16_t *)(PSRAM_BASE + PSRAM_LEARN_TRACE_OFF);   // TRACE_W*TRACE_H px
 
 static ir_frame_t   s_frame;      // last capture (static: 2 KB)
 static ir_message_t s_msgs[4];
