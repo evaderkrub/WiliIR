@@ -38,6 +38,8 @@ add_executable(wiliir
     src/ir/ir_capture.c
     src/ir/ir_tx_pack.c
     src/ir/ir_tx.c
+    src/db/ir_file.c
+    src/db/db_sort.c
     src/usb/usb_core.c
     src/usb/usb_hcd.c
     src/usb/usb_hub.c
@@ -46,7 +48,8 @@ add_executable(wiliir
     third_party/segger_rtt/SEGGER_RTT.c
     third_party/segger_rtt/SEGGER_RTT_printf.c
 )
-target_include_directories(wiliir PRIVATE src src/ir src/usb third_party/segger_rtt)
+target_include_directories(wiliir PRIVATE src src/ir src/db src/usb third_party/segger_rtt)
+# src/db/db_index.c + third_party/fatfs wired in Task 3
 pico_generate_pio_header(wiliir ${CMAKE_CURRENT_LIST_DIR}/src/leds/ws2812.pio)
 pico_generate_pio_header(wiliir ${CMAKE_CURRENT_LIST_DIR}/src/ir/ir_capture.pio)
 pico_generate_pio_header(wiliir ${CMAKE_CURRENT_LIST_DIR}/src/ir/ir_tx.pio)
