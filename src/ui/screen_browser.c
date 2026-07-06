@@ -5,9 +5,11 @@
 #include "ui/screen_browser.h"
 #include "ui/nav.h"
 #include "ui/ui_common.h"
+#include "ui/remote_picker.h"
 #include "db/db_index.h"
 #include "app/ir_sender.h"
 #include "usb/usb_store.h"
+#include "remote/remote_store.h"
 #include "platform/diag.h"
 #include "lvgl.h"
 #include <stdio.h>
@@ -86,6 +88,27 @@ static void on_button(lv_event_t *e) {
     DIAG("browser: send [%s] %s\n", s_entry.name, ok ? "ok" : "busy/fail");
 }
 
+// Long-press a code row: append it to a remote picked from the modal.
+// (Task 9 adds the targeted assign-mode branch for the Remote screen's
+// ADD/REASSIGN flows on top of this.)
+static void picker_done(const char *path, void *user) {
+    (void)user;
+    if (!path) return;
+    bool ok = remote_store_append(path, &s_entry);
+    toast_show(ok ? "Assigned" : "Assign failed");
+    DIAG("browser: assign [%s] -> %s %s\n", s_entry.name, path,
+         ok ? "ok" : "FAIL");
+}
+
+static void on_button_long(lv_event_t *e) {
+    uint32_t i = (uint32_t)(uintptr_t)lv_event_get_user_data(e);
+    if (!db_button_load(s_file, i, &s_entry)) {
+        toast_show("Read failed");
+        return;
+    }
+    remote_picker_open(picker_done, 0);
+}
+
 static void rebuild(void) {
     lv_obj_t *scr = lv_screen_active();
     lv_obj_clean(scr);
@@ -117,7 +140,10 @@ static void rebuild(void) {
         if (end > count) end = count;
         for (uint32_t i = start; i < end; i++) {
             lv_obj_t *b = lv_list_add_button(list, LV_SYMBOL_PLAY, s_btns.names[i]);
-            lv_obj_add_event_cb(b, on_button, LV_EVENT_CLICKED, (void *)(uintptr_t)i);
+            lv_obj_add_event_cb(b, on_button, LV_EVENT_SHORT_CLICKED,
+                                (void *)(uintptr_t)i);
+            lv_obj_add_event_cb(b, on_button_long, LV_EVENT_LONG_PRESSED,
+                                (void *)(uintptr_t)i);
         }
         if (count > BROWSER_PAGE_ROWS) {
             char buf[32];

@@ -7,6 +7,9 @@
 #include "ui/screen_learn.h"
 #include "ui/ui_common.h"
 #include "ui/nav.h"
+#include "ui/name_input.h"
+#include "ui/remote_picker.h"
+#include "remote/remote_store.h"
 #include "ir_trace.h"
 #include "ir/ir_decode.h"
 #include "ir/ir_capture.h"
@@ -44,6 +47,7 @@ static lv_obj_t *s_lbl_main;
 static lv_obj_t *s_lbl_info;
 static lv_obj_t *s_btn_tx;
 static lv_obj_t *s_btn_save;
+static lv_obj_t *s_btn_assign;
 
 static void on_back(lv_event_t *e) { (void)e; nav_request(SCREEN_HOME); }
 
@@ -56,6 +60,9 @@ static void buttons_update(void) {
     if (!s_btn_save) return;
     if (s_have && usb_store_mounted()) lv_obj_remove_state(s_btn_save, LV_STATE_DISABLED);
     else                               lv_obj_add_state(s_btn_save, LV_STATE_DISABLED);
+    if (!s_btn_assign) return;
+    if (s_have && usb_store_mounted()) lv_obj_remove_state(s_btn_assign, LV_STATE_DISABLED);
+    else                               lv_obj_add_state(s_btn_assign, LV_STATE_DISABLED);
 }
 
 static void labels_update(void) {
@@ -231,6 +238,37 @@ static void on_save(lv_event_t *e) {
     entry_pick(save_commit);
 }
 
+/* ---- ASSIGN: pick interpretation -> name the button -> pick a remote ---- */
+static ir_file_entry_t s_assign_entry;         // pending across the modals
+
+static void assign_picker_done(const char *path, void *user) {
+    (void)user;
+    if (!path) return;
+    bool ok = remote_store_append(path, &s_assign_entry);
+    toast_show(ok ? "Assigned" : "Assign failed");
+    DIAG("learn: assign [%s] -> %s %s\n", s_assign_entry.name, path,
+         ok ? "ok" : "FAIL");
+}
+
+static void assign_name_done(const char *name, void *user) {
+    (void)user;
+    if (!name) return;
+    strncpy(s_assign_entry.name, name, IR_FILE_MAX_NAME - 1);
+    s_assign_entry.name[IR_FILE_MAX_NAME - 1] = 0;
+    remote_picker_open(assign_picker_done, 0);
+}
+
+static void assign_commit(const ir_message_t *pick) {
+    build_entry(pick, &s_assign_entry);
+    name_input_open("Button name", IR_FILE_MAX_NAME - 1, assign_name_done, 0);
+}
+
+static void on_assign(lv_event_t *e) {
+    (void)e;
+    if (!s_have || !usb_store_mounted()) return;
+    entry_pick(assign_commit);
+}
+
 void screen_learn_create(void) {
     lv_obj_t *scr = lv_screen_active();
     // The screen object persists across nav switches — never stack the hook.
@@ -248,6 +286,8 @@ void screen_learn_create(void) {
     s_btn_tx = action_button(scr, LV_ALIGN_BOTTOM_MID, "TX", on_tx);
     s_btn_save = action_button(scr, LV_ALIGN_BOTTOM_LEFT, "SAVE", on_save);
     lv_obj_align(s_btn_save, LV_ALIGN_BOTTOM_LEFT, 10, -10);
+    s_btn_assign = action_button(scr, LV_ALIGN_BOTTOM_RIGHT, "ASSIGN", on_assign);
+    lv_obj_align(s_btn_assign, LV_ALIGN_BOTTOM_RIGHT, -10, -10);
     s_chooser = NULL;
 
     s_saw_mounted = usb_store_mounted();
