@@ -4,6 +4,7 @@
 // unplugging the drive drops to an "Insert USB drive" banner.
 #include "ui/screen_browser.h"
 #include "ui/nav.h"
+#include "ui/ui_common.h"
 #include "db/db_index.h"
 #include "app/ir_sender.h"
 #include "usb/usb_store.h"
@@ -25,8 +26,6 @@ static db_buttons_t s_btns;
 static ir_file_entry_t s_entry;   // ~2.3 KB scratch for taps
 
 static void rebuild(void);
-
-static void on_home(lv_event_t *e) { (void)e; nav_request(SCREEN_HOME); }
 
 // "0:/a/b" -> "0:/a"; stops at the "0:/" root.
 static void path_up(char *path) {
@@ -76,42 +75,22 @@ static void on_more(lv_event_t *e) {
 static void on_button(lv_event_t *e) {
     uint32_t i = (uint32_t)(uintptr_t)lv_event_get_user_data(e);
     if (!db_button_load(s_file, i, &s_entry)) {
+        toast_show("Read failed");
         DIAG("browser: load entry %lu failed\n", (unsigned long)i);
         return;
     }
     bool ok = ir_sender_send(&s_entry);
+    char msg[48];
+    snprintf(msg, sizeof msg, "%s  %s", ok ? "Sent" : "Send failed", s_entry.name);
+    toast_show(msg);
     DIAG("browser: send [%s] %s\n", s_entry.name, ok ? "ok" : "busy/fail");
-}
-
-static void header(lv_obj_t *scr, const char *title) {
-    lv_obj_t *back = lv_button_create(scr);
-    lv_obj_set_size(back, 70, 40);
-    lv_obj_align(back, LV_ALIGN_TOP_LEFT, 4, 4);
-    lv_obj_add_event_cb(back, on_back, LV_EVENT_CLICKED, NULL);
-    lv_obj_t *bl = lv_label_create(back);
-    lv_label_set_text(bl, "BACK");
-    lv_obj_center(bl);
-
-    lv_obj_t *home = lv_button_create(scr);
-    lv_obj_set_size(home, 70, 40);
-    lv_obj_align(home, LV_ALIGN_TOP_RIGHT, -4, 4);
-    lv_obj_add_event_cb(home, on_home, LV_EVENT_CLICKED, NULL);
-    lv_obj_t *hl = lv_label_create(home);
-    lv_label_set_text(hl, "HOME");
-    lv_obj_center(hl);
-
-    lv_obj_t *t = lv_label_create(scr);
-    lv_label_set_long_mode(t, LV_LABEL_LONG_SCROLL_CIRCULAR);
-    lv_obj_set_width(t, 320);
-    lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 14);
-    lv_label_set_text(t, title);
 }
 
 static void rebuild(void) {
     lv_obj_t *scr = lv_screen_active();
     lv_obj_clean(scr);
     if (!usb_store_mounted()) {
-        header(scr, "DB Browser");
+        ui_header(scr, "DB Browser", on_back);
         lv_obj_t *l = lv_label_create(scr);
         lv_label_set_text(l, "Insert USB drive");
         lv_obj_center(l);
@@ -121,12 +100,11 @@ static void rebuild(void) {
     // Rounded-corner child clipping forces LVGL to composite through an
     // intermediate draw layer (~11 KB per slice) the 32 KB pool can't spare.
     // Square corners render direct-to-buffer with zero extra memory.
-    lv_obj_set_style_radius(list, 0, 0);
-    lv_obj_set_style_clip_corner(list, false, 0);
+    ui_square(list);
     lv_obj_set_size(list, 470, 260);
     lv_obj_align(list, LV_ALIGN_BOTTOM_MID, 0, -4);
     if (s_buttons_mode) {
-        header(scr, s_file);
+        ui_header(scr, s_file, on_back);
         if (!db_buttons_list(s_file, &s_btns)) {
             lv_list_add_text(list, "read error");
             return;
@@ -153,7 +131,7 @@ static void rebuild(void) {
             if (s_btns.dropped) lv_list_add_text(list, "(list truncated)");
         }
     } else {
-        header(scr, s_path);
+        ui_header(scr, s_path, on_back);
         if (!db_index_list(s_path, &s_list)) {
             lv_list_add_text(list, "read error");
             return;

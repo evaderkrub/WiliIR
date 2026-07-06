@@ -38,6 +38,7 @@ add_executable(wiliir
     src/leds/ws2812_driver.c
     src/ui/lvgl_port.c
     src/ui/nav.c
+    src/ui/ui_common.c
     src/ui/screen_home.c
     src/ui/screen_browser.c
     src/ir/ir_protocols.c
