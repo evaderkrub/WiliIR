@@ -13,11 +13,13 @@
 #include <string.h>
 
 #define BROWSER_PATH_MAX 224
+#define BROWSER_PAGE_ROWS 18u
 
 static char s_path[BROWSER_PATH_MAX] = "0:/";
 static char s_file[BROWSER_PATH_MAX + DB_NAME_MAX];
 static bool s_buttons_mode;
 static bool s_was_mounted;
+static uint32_t s_page;
 static db_listing_t s_list;       // ~13 KB static, single instance
 static db_buttons_t s_btns;
 static ir_file_entry_t s_entry;   // ~2.3 KB scratch for taps
@@ -38,6 +40,7 @@ static void on_back(lv_event_t *e) {
     if (s_buttons_mode) s_buttons_mode = false;
     else if (strcmp(s_path, "0:/") != 0) path_up(s_path);
     else { nav_request(SCREEN_HOME); return; }
+    s_page = 0;
     rebuild();
 }
 
@@ -55,6 +58,18 @@ static void on_entry(lv_event_t *e) {
         snprintf(s_file, sizeof s_file, "%s%s%s", s_path, slash ? "" : "/", en->name);
         s_buttons_mode = true;
     }
+    s_page = 0;
+    rebuild();
+}
+
+// Cycles the currently-shown page of rows; wraps back to page 0 past the
+// last page. Row count comes from whichever listing is active.
+static void on_more(lv_event_t *e) {
+    (void)e;
+    uint32_t count = s_buttons_mode ? s_btns.count : s_list.count;
+    uint32_t pages = (count + BROWSER_PAGE_ROWS - 1) / BROWSER_PAGE_ROWS;
+    if (pages == 0) pages = 1;
+    s_page = (s_page + 1) % pages;
     rebuild();
 }
 
@@ -111,25 +126,55 @@ static void rebuild(void) {
             lv_list_add_text(list, "read error");
             return;
         }
-        for (uint32_t i = 0; i < s_btns.count; i++) {
+        uint32_t count = s_btns.count;
+        uint32_t pages = count ? (count + BROWSER_PAGE_ROWS - 1) / BROWSER_PAGE_ROWS : 1;
+        if (s_page >= pages) s_page = 0;
+        uint32_t start = s_page * BROWSER_PAGE_ROWS;
+        uint32_t end = start + BROWSER_PAGE_ROWS;
+        if (end > count) end = count;
+        for (uint32_t i = start; i < end; i++) {
             lv_obj_t *b = lv_list_add_button(list, LV_SYMBOL_PLAY, s_btns.names[i]);
             lv_obj_add_event_cb(b, on_button, LV_EVENT_CLICKED, (void *)(uintptr_t)i);
         }
-        if (s_btns.skipped) lv_list_add_text(list, "(unsupported entries hidden)");
-        if (s_btns.dropped) lv_list_add_text(list, "(list truncated)");
+        if (count > BROWSER_PAGE_ROWS) {
+            char buf[32];
+            snprintf(buf, sizeof buf, "MORE  (page %lu/%lu)",
+                (unsigned long)(s_page + 1), (unsigned long)pages);
+            lv_obj_t *m = lv_list_add_button(list, LV_SYMBOL_RIGHT, buf);
+            lv_obj_add_event_cb(m, on_more, LV_EVENT_CLICKED, NULL);
+        }
+        if (s_page + 1 == pages) {
+            if (s_btns.skipped) lv_list_add_text(list, "(unsupported entries hidden)");
+            if (s_btns.dropped) lv_list_add_text(list, "(list truncated)");
+        }
     } else {
         header(scr, s_path);
         if (!db_index_list(s_path, &s_list)) {
             lv_list_add_text(list, "read error");
             return;
         }
-        for (uint32_t i = 0; i < s_list.count; i++) {
+        uint32_t count = s_list.count;
+        uint32_t pages = count ? (count + BROWSER_PAGE_ROWS - 1) / BROWSER_PAGE_ROWS : 1;
+        if (s_page >= pages) s_page = 0;
+        uint32_t start = s_page * BROWSER_PAGE_ROWS;
+        uint32_t end = start + BROWSER_PAGE_ROWS;
+        if (end > count) end = count;
+        for (uint32_t i = start; i < end; i++) {
             lv_obj_t *b = lv_list_add_button(list,
                 s_list.e[i].is_dir ? LV_SYMBOL_DIRECTORY : LV_SYMBOL_FILE,
                 s_list.e[i].name);
             lv_obj_add_event_cb(b, on_entry, LV_EVENT_CLICKED, (void *)(uintptr_t)i);
         }
-        if (s_list.dropped) lv_list_add_text(list, "(listing truncated)");
+        if (count > BROWSER_PAGE_ROWS) {
+            char buf[32];
+            snprintf(buf, sizeof buf, "MORE  (page %lu/%lu)",
+                (unsigned long)(s_page + 1), (unsigned long)pages);
+            lv_obj_t *m = lv_list_add_button(list, LV_SYMBOL_RIGHT, buf);
+            lv_obj_add_event_cb(m, on_more, LV_EVENT_CLICKED, NULL);
+        }
+        if (s_page + 1 == pages) {
+            if (s_list.dropped) lv_list_add_text(list, "(listing truncated)");
+        }
     }
 }
 
@@ -144,6 +189,7 @@ void screen_browser_poll(void) {
     s_was_mounted = m;
     if (!m) {
         s_buttons_mode = false;
+        s_page = 0;
         strcpy(s_path, "0:/");
     }
     rebuild();
