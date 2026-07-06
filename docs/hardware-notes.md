@@ -242,9 +242,11 @@ enumeration has never happened. Whether transient overruns appear during
 real enumeration remains an open, un-run experiment, not a verified-clean
 result.
 
-Bottom line: software for USB mount/browse/tap-to-send is complete and
-host-tested; the hardware side so far is limited to the two power-gate
-bits, which are confirmed on. Enumeration, mount, DB browsing against a
+Bottom line: software for USB mount/browse/tap-to-send is implemented;
+only its pure-logic pieces (.ir parser/writer, sort) are host-tested;
+all hardware behavior awaits a USB stick + touchscreen session. The
+hardware side so far is limited to the two power-gate bits, which are
+confirmed on. Enumeration, mount, DB browsing against a
 real Flipper-IRDB tree, and overrun behavior during enumeration all require
 a physical USB stick and are the top priority for whoever next has the
 board in hand.
