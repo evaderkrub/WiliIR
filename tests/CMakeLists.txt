@@ -48,3 +48,7 @@ add_executable(test_ir_resolve test_ir_resolve.c ${SRC}/db/ir_resolve.c
     ${SRC}/ir/ir_encode.c ${SRC}/ir/ir_decode.c ${SRC}/ir/ir_protocols.c)
 target_include_directories(test_ir_resolve PRIVATE ${SRC}/ir ${SRC}/db ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME ir_resolve COMMAND test_ir_resolve)
+
+add_executable(test_ir_trace test_ir_trace.c ${SRC}/ui/ir_trace.c)
+target_include_directories(test_ir_trace PRIVATE ${SRC}/ui ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME ir_trace COMMAND test_ir_trace)

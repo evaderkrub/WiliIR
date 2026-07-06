@@ -41,6 +41,7 @@ add_executable(wiliir
     src/ui/ui_common.c
     src/ui/screen_home.c
     src/ui/screen_browser.c
+    src/ui/ir_trace.c
     src/ir/ir_protocols.c
     src/ir/ir_decode.c
     src/ir/ir_encode.c
