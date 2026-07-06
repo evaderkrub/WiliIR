@@ -11,6 +11,7 @@
 #include "ir/ir_tx.h"
 #include "ir/ir_encode.h"
 #include "usb/usb_store.h"
+#include "app/settings.h"
 #include "ui/nav.h"
 #include "ui/screen_home.h"
 #include "ui/screen_browser.h"
@@ -88,6 +89,7 @@ int main(void) {
     board_backlight_set(1);
     DIAG("wiliir: hello up\n");
 
+    settings_init();
     ir_capture_init();
     ir_tx_init(38000);
     usb_store_init();
@@ -99,9 +101,15 @@ int main(void) {
 
     ir_frame_t frame;
     ir_message_t all[4];
+    bool cfg_tried = false;
     while (true) {
         lvgl_port_run();
         usb_store_task();
+        if (usb_store_mounted()) {
+            if (!cfg_tried) { cfg_tried = true; settings_load(); }
+        } else {
+            cfg_tried = false;   // re-load (or fall back to RAM state) on remount
+        }
         app_screen_t want;
         if (nav_take_request(&want) && want != nav_current()) {
             lv_obj_clean(lv_screen_active());

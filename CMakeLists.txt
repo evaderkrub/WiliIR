@@ -51,6 +51,8 @@ add_executable(wiliir
     src/db/db_sort.c
     src/db/db_index.c
     src/db/ir_file_send.c
+    src/app/settings.c
+    src/app/settings_store.c
     src/usb/usb_core.c
     src/usb/usb_hcd.c
     src/usb/usb_hub.c
