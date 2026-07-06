@@ -43,6 +43,7 @@ add_executable(wiliir
     src/ui/screen_browser.c
     src/ui/screen_learn.c
     src/ui/screen_remote.c
+    src/ui/screen_settings.c
     src/ui/ir_trace.c
     src/ui/name_input.c
     src/ui/remote_picker.c

@@ -18,6 +18,7 @@
 #include "ui/screen_browser.h"
 #include "ui/screen_learn.h"
 #include "ui/screen_remote.h"
+#include "ui/screen_settings.h"
 #include "app/led_flash.h"
 #include "lvgl.h"
 #include "pico/stdlib.h"
@@ -124,6 +125,7 @@ int main(void) {
             case SCREEN_BROWSER: screen_browser_create(); break;
             case SCREEN_LEARN:   screen_learn_create();   break;
             case SCREEN_REMOTE:  screen_remote_create();  break;
+            case SCREEN_SETTINGS: screen_settings_create(); break;
             default:             screen_home_create();    want = SCREEN_HOME; break;
             }
             nav_set_current(want);

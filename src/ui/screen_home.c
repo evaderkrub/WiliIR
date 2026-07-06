@@ -8,6 +8,7 @@
 static void go_browser(lv_event_t *e) { (void)e; nav_request(SCREEN_BROWSER); }
 static void go_learn(lv_event_t *e)   { (void)e; nav_request(SCREEN_LEARN); }
 static void go_remote(lv_event_t *e)  { (void)e; nav_request(SCREEN_REMOTE); }
+static void go_settings(lv_event_t *e) { (void)e; nav_request(SCREEN_SETTINGS); }
 
 static lv_obj_t *tile(lv_obj_t *scr, int y, const char *txt,
                       lv_event_cb_t cb, bool enabled) {
@@ -29,5 +30,5 @@ void screen_home_create(void) {
     tile(scr, 15,  "LEARN",     go_learn,   true);
     tile(scr, 90,  "BROWSE DB", go_browser, true);
     tile(scr, 165, "REMOTES",   go_remote,  true);
-    tile(scr, 240, "SETTINGS",  NULL,       false);
+    tile(scr, 240, "SETTINGS",  go_settings, true);
 }
