@@ -69,6 +69,7 @@ target_link_libraries(wiliir PRIVATE freewili2_bsp lvgl)
 # WiliIR exceeds the DISPLAY SRAM app-loader ceiling. Keep its executable in
 # PSRAM; fw2_psram_app supplies the required SRAM bootstrap.
 fw2_psram_app(wiliir
+    POWER_ZONES SENSORS DISPLAY USB_HUB RGB_LEDS
     VERSION 001
     DESCRIPTION "Universal infrared remote, learner, and code library"
     REPOSITORY "https://github.com/freewili/WiliIR")
