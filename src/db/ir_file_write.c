@@ -8,7 +8,7 @@
 // reentrant (single main loop, like db_index). Parked in PSRAM
 // (PSRAM_IRW_BUF_OFF), not SRAM.
 #define IRW_BUF_LEN 8192u
-static char *const s_buf = (char *)(PSRAM_BASE + PSRAM_IRW_BUF_OFF);
+static char *const s_buf = (char *)(WILIIR_PSRAM_WORK_BASE + PSRAM_IRW_BUF_OFF);
 
 bool ir_file_append(const char *path, const ir_file_entry_t *e) {
     FIL f;

@@ -9,7 +9,7 @@
 // buffer for the whole module (single-threaded main loop). Parked in PSRAM
 // (PSRAM_DB_LINE_OFF), not SRAM.
 #define DB_LINE_BUF_LEN 8192u
-static char *const s_line = (char *)(PSRAM_BASE + PSRAM_DB_LINE_OFF);
+static char *const s_line = (char *)(WILIIR_PSRAM_WORK_BASE + PSRAM_DB_LINE_OFF);
 static ir_file_entry_t s_scratch;
 
 bool db_index_list(const char *path, db_listing_t *out) {

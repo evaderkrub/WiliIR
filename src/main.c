@@ -3,6 +3,7 @@
 // end-to-end verifier (Task 7).
 #include "fw2.h"
 #include "platform/diag.h"
+#include "platform/psram_layout.h"
 #include "ui/lvgl_port.h"
 #include "ir/ir_capture.h"
 #include "ir/ir_decode.h"
@@ -84,6 +85,13 @@ int main(void) {
     board_init();
     fw2_app_recovery_init();
     size_t psram_bytes = psram_init();
+    if (!psram_layout_available()) {
+        DIAG("psram: image overlaps fixed work region\n");
+        while (true) {
+            fw2_app_recovery_task();
+            sleep_ms(10);
+        }
+    }
     DIAG("psram: %u KiB, selftest %s\n", (unsigned)(psram_bytes / 1024u),
          (psram_bytes && psram_selftest(64u * 1024u)) ? "PASS" : "FAIL");
     st7796_init();

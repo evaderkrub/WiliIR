@@ -33,6 +33,7 @@ add_executable(wiliir
     src/main.c
     src/display/font5x7.c
     src/gfx/color.c
+    src/platform/psram_layout.c
     src/ui/lvgl_port.c
     src/ui/nav.c
     src/ui/ui_common.c
@@ -65,7 +66,9 @@ add_executable(wiliir
 
 target_include_directories(wiliir PRIVATE src src/ir src/db src/usb third_party/fatfs)
 target_link_libraries(wiliir PRIVATE freewili2_bsp lvgl)
-fw2_display_app(wiliir
+# WiliIR exceeds the DISPLAY SRAM app-loader ceiling. Keep its executable in
+# PSRAM; fw2_psram_app supplies the required SRAM bootstrap.
+fw2_psram_app(wiliir
     VERSION 001
     DESCRIPTION "Universal infrared remote, learner, and code library"
     REPOSITORY "https://github.com/freewili/WiliIR")

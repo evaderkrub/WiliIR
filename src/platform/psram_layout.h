@@ -1,23 +1,23 @@
-// src/platform/psram_layout.h — named PSRAM regions (APS6404L, 8 MB @ PSRAM_BASE).
-// Single source of truth for who owns what in PSRAM. Byte offsets from
-// PSRAM_BASE. Everything here is CPU-accessed only (FatFs parsing/formatting,
-// trace rendering) — nothing DMA-fed lives in PSRAM.
+// Named CPU-only PSRAM work regions for WiliIR.
 #ifndef PSRAM_LAYOUT_H
 #define PSRAM_LAYOUT_H
+
 #include "platform/psram.h"
+#include <stdbool.h>
+#include <stdint.h>
 
-// 128 KB reserved: Learn's 460x80x2 trace framebuffer. The boot
-// psram_selftest(64*1024) scribbles the first 64 KB before the UI exists.
+// The linker places a PSRAM executable upward from PSRAM_BASE. Reserve this
+// app's fixed work buffers at the opposite end of the 8 MiB PSRAM window.
 #define PSRAM_LEARN_TRACE_OFF 0u
+#define PSRAM_DB_LISTING_OFF  (128u * 1024u)
+#define PSRAM_DB_LINE_OFF     (PSRAM_DB_LISTING_OFF + 16u * 1024u)
+#define PSRAM_IRW_BUF_OFF     (PSRAM_DB_LINE_OFF + 8u * 1024u)
+#define WILIIR_PSRAM_BYTES      (8u * 1024u * 1024u)
+#define WILIIR_PSRAM_WORK_BYTES (160u * 1024u)
+#define WILIIR_PSRAM_WORK_BASE \
+    ((uintptr_t)PSRAM_BASE + WILIIR_PSRAM_BYTES - WILIIR_PSRAM_WORK_BYTES)
 
-// 16 KB reserved: screen_browser's directory-listing scratch (db_listing_t
-// is ~13 KB).
-#define PSRAM_DB_LISTING_OFF (128u * 1024u)
-
-// 8 KB: db_index's .ir parser line buffer.
-#define PSRAM_DB_LINE_OFF (PSRAM_DB_LISTING_OFF + 16u * 1024u)
-
-// 8 KB: ir_file_write's entry-format buffer.
-#define PSRAM_IRW_BUF_OFF (PSRAM_DB_LINE_OFF + 8u * 1024u)
+// False when linker-owned PSRAM has reached the fixed work region.
+bool psram_layout_available(void);
 
 #endif

@@ -36,7 +36,7 @@
 #define TRACE_FG 0xE007u
 #define TRACE_BG 0x0000u
 
-static uint16_t *const s_fb = (uint16_t *)(PSRAM_BASE + PSRAM_LEARN_TRACE_OFF);   // TRACE_W*TRACE_H px
+static uint16_t *const s_fb = (uint16_t *)(WILIIR_PSRAM_WORK_BASE + PSRAM_LEARN_TRACE_OFF);   // TRACE_W*TRACE_H px
 
 static ir_frame_t   s_frame;      // last capture (static: 2 KB)
 static ir_message_t s_msgs[4];
