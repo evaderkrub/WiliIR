@@ -95,3 +95,4 @@ to **32,936 B (~32 KiB)** (measured via `arm-none-eabi-size -A wiliir.elf`:
 LVGL widgets, remote builder screens); don't assume this margin holds, and
 don't move anything DMA-fed into PSRAM (only CPU-accessed scratch is safe
 there).
+Read and follow the repository's [AGENTS.md](AGENTS.md) before making changes.
