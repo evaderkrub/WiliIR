@@ -10,6 +10,12 @@ $ErrorActionPreference = 'Stop'
 $NinjaExe  = "$env:USERPROFILE/.pico-sdk/ninja/v1.12.1/ninja.exe"
 $GccExe    = "C:/msys64/mingw64/bin/gcc.exe"
 
+# Prefer the documented MSYS2 toolchain, but allow a normal MinGW install
+# already available on PATH for host-only tests.
+if (-not (Test-Path $GccExe)) {
+    $GccExe = (Get-Command gcc -ErrorAction Stop).Source
+}
+
 foreach ($p in @($NinjaExe, $GccExe)) {
     if (-not (Test-Path $p)) { throw "Missing required tool: $p" }
 }

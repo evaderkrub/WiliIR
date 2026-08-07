@@ -13,11 +13,11 @@ $ErrorActionPreference = 'Stop'
 
 # --- Locate the extension-installed toolchain (versions discovered 2026-06) ---
 $PicoRoot    = "$env:USERPROFILE/.pico-sdk"
-$SdkPath     = "$PicoRoot/sdk/2.2.0"
+$SdkPath     = "$PicoRoot/sdk/2.3.0"
 $Toolchain   = "$PicoRoot/toolchain/14_2_Rel1"
 $NinjaDir    = "$PicoRoot/ninja/v1.12.1"
 $CMakeBin    = "$PicoRoot/cmake/v3.31.5/bin"
-$PicotoolDir = "$PicoRoot/picotool/2.2.0-a4/picotool"
+$PicotoolDir = "$PicoRoot/picotool/2.3.0/picotool"
 
 foreach ($p in @($SdkPath, $Toolchain, $NinjaDir, $CMakeBin, $PicotoolDir)) {
     if (-not (Test-Path $p)) { throw "Missing Pico tool path: $p (check .pico-sdk versions)" }
