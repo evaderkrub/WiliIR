@@ -54,6 +54,7 @@ static void ir_selftest(void) {
         bool got_frame = false;
         absolute_time_t deadline = make_timeout_time_ms(500);
         while (!time_reached(deadline)) {
+            fw2_app_recovery_task();
             if (ir_capture_poll(&frame)) { got_frame = true; break; }
             sleep_ms(1);
         }
@@ -86,7 +87,9 @@ int main(void) {
     DIAG("psram: %u KiB, selftest %s\n", (unsigned)(psram_bytes / 1024u),
          (psram_bytes && psram_selftest(64u * 1024u)) ? "PASS" : "FAIL");
     st7796_init();
-    fw2_app_about_use_lcd();
+    // WiliIR is a retained LVGL UI.  On PAGE release it must repaint its
+    // object tree, not restore the BSP's raw LCD snapshot.
+    fw2_app_about_use_lcd_restore(lvgl_port_redraw);
     st7796_fill_screen(0x0000);
     lv_init();
     lvgl_port_init();

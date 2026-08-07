@@ -13,4 +13,8 @@ void lvgl_port_init(void);
 // (Input indev read is added in Task 5.)
 void lvgl_port_run(void);
 
+// Repaint the retained LVGL surface after a BSP modal has temporarily drawn
+// directly to the LCD (for example, the PAGE-hold About screen).
+void lvgl_port_redraw(void);
+
 #endif /* LVGL_PORT_H */
