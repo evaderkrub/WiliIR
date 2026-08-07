@@ -13,6 +13,8 @@ set(CMAKE_C_FLAGS_RELEASE "-Os -DNDEBUG" CACHE STRING "" FORCE)
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 pico_sdk_init()
 
+option(FW2_AGENTIO "Build the FW2 remote-control/capture harness" ON)
+
 # WiliIR is an external FW2 app: use only the BSP library, not the BSP root
 # (which would also register its example apps).
 # WiliIR uses the BSP's IR stack but retains its proven USB mass-storage

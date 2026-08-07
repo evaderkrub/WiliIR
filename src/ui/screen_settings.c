@@ -1,5 +1,5 @@
 // src/ui/screen_settings.c — default TX carrier + repeat count. Values apply
-// immediately (RAM) and persist to 0:/wiliir.cfg while a drive is mounted.
+// immediately (RAM) and persist under /appdata/wiliir while mounted.
 // TX duty is shown as fixed 33% — it's baked into the ir_tx PIO program
 // (deliberate deviation from spec section 7; the .ir parser ignores
 // duty_cycle: for the same reason).
@@ -17,7 +17,7 @@ static void persist(void) {
         toast_show("Applied (RAM only - no drive)");
         return;
     }
-    toast_show(settings_save() ? "Saved to 0:/wiliir.cfg" : "Save failed");
+    toast_show(settings_save() ? "Saved to /appdata/wiliir" : "Save failed");
 }
 
 static void on_carrier(lv_event_t *e) {
@@ -77,6 +77,6 @@ void screen_settings_create(void) {
 
     lv_obj_t *note = lv_label_create(scr);
     lv_label_set_text(note,
-        "Persists to 0:/wiliir.cfg while a drive is mounted");
+        "Persists to /appdata/wiliir while a drive is mounted");
     lv_obj_align(note, LV_ALIGN_BOTTOM_MID, 0, -12);
 }

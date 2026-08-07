@@ -53,7 +53,11 @@ static bool name_ok(const char *name) {
 
 bool remote_store_create(const char *name, char *path_out, uint32_t path_max) {
     if (!name_ok(name)) return false;
-    FRESULT fr = f_mkdir(REMOTE_DIR);
+    FRESULT fr = f_mkdir("0:/appdata");
+    if (fr != FR_OK && fr != FR_EXIST) return false;
+    fr = f_mkdir("0:/appdata/wiliir");
+    if (fr != FR_OK && fr != FR_EXIST) return false;
+    fr = f_mkdir(REMOTE_DIR);
     if (fr != FR_OK && fr != FR_EXIST) return false;
     snprintf(path_out, path_max, REMOTE_DIR "/%s.ir", name);
     FIL f;

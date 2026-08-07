@@ -1,5 +1,5 @@
 // src/ui/remote_picker.h — modal "assign to which remote?" chooser.
-// Lists 0:/remotes plus a NEW REMOTE row (which chains into name_input).
+// Lists /appdata/wiliir/remotes plus a NEW REMOTE row.
 #ifndef REMOTE_PICKER_H
 #define REMOTE_PICKER_H
 typedef void (*remote_picker_cb)(const char *path, void *user); // NULL = cancelled

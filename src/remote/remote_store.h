@@ -1,9 +1,9 @@
-// src/remote/remote_store.h — remotes as .ir files under 0:/remotes (FatFs).
+// src/remote/remote_store.h — remotes under /appdata/wiliir (FatFs).
 #ifndef REMOTE_STORE_H
 #define REMOTE_STORE_H
 #include "remote_model.h"
 
-#define REMOTE_DIR      "0:/remotes"
+#define REMOTE_DIR      "0:/appdata/wiliir/remotes"
 #define REMOTE_LIST_MAX 16u
 #define REMOTE_NAME_MAX 24u   // user-typed remote name (filename stem)
 
@@ -14,7 +14,7 @@ typedef struct {
 
 bool remote_store_list(remote_list_t *out);   // sorted case-insensitively;
                                               // true with count 0 = no dir yet
-// "Living Room" -> creates 0:/remotes/Living Room.ir (header only) and puts
+// "Living Room" -> creates /appdata/wiliir/remotes/Living Room.ir and puts
 // the full path in path_out. False: already exists / bad name / IO error.
 bool remote_store_create(const char *name, char *path_out, uint32_t path_max);
 bool remote_store_append(const char *path, const ir_file_entry_t *e);

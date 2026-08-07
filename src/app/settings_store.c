@@ -1,7 +1,14 @@
-// src/app/settings_store.c – 0:/wiliir.cfg persistence over FatFs.
+// src/app/settings_store.c – /appdata/wiliir persistence over FatFs.
 #include "app/settings.h"
 #include "usb/usb_store.h"
 #include "ff.h"
+
+static bool ensure_data_dir(void) {
+    FRESULT fr = f_mkdir("0:/appdata");
+    if (fr != FR_OK && fr != FR_EXIST) return false;
+    fr = f_mkdir(WILIIR_DATA_DIR);
+    return fr == FR_OK || fr == FR_EXIST;
+}
 
 bool settings_load(void) {
     if (!usb_store_mounted()) return false;
@@ -16,6 +23,7 @@ bool settings_load(void) {
 
 bool settings_save(void) {
     if (!usb_store_mounted()) return false;
+    if (!ensure_data_dir()) return false;
     char buf[48];
     uint32_t n = settings_format(buf, sizeof buf);
     if (!n) return false;

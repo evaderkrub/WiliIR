@@ -25,7 +25,10 @@
 // One encode -> TX -> capture -> decode round-trip per protocol, at boot.
 // The on-board TSOP sees the on-board TX LED; a saturating receiver this
 // close may stretch marks — decoder tolerance (30%+60us) absorbs it.
-#define IR_SELFTEST 1
+/* The transmitter/capture round-trip is a bench diagnostic, not application
+ * startup.  A failed protocol transfer can block before the UI loop ever
+ * services touch or AgentIO. */
+#define IR_SELFTEST 0
 #if IR_SELFTEST
 static void ir_selftest(void) {
     static const ir_message_t cases[] = {
@@ -95,6 +98,7 @@ int main(void) {
     DIAG("psram: %u KiB, selftest %s\n", (unsigned)(psram_bytes / 1024u),
          (psram_bytes && psram_selftest(64u * 1024u)) ? "PASS" : "FAIL");
     st7796_init();
+    agentio_init();
     // WiliIR is a retained LVGL UI.  On PAGE release it must repaint its
     // object tree, not restore the BSP's raw LCD snapshot.
     fw2_app_about_use_lcd_restore(lvgl_port_redraw);
@@ -122,6 +126,7 @@ int main(void) {
     bool cfg_tried = false;
     while (true) {
         fw2_app_recovery_task();
+        agentio_task();
         lvgl_port_run();
         usb_store_task();
         ir_sender_poll();

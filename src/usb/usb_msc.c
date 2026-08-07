@@ -179,7 +179,11 @@ void usb_msc_task(void) {
                 enter_failed();
                 return;
             }
-            if (usb_hub_wait_drive(&drive, 5000) != HCD_OK) {
+            /* Scan the hub once and yield back to the UI.  The previous
+             * five-second wait ran inside usb_store_task() on the UI thread,
+             * making touch appear dead whenever no USB drive was attached.
+             * ST_FAILED already schedules another scan after two seconds. */
+            if (usb_hub_wait_drive(&drive, 1) != HCD_OK) {
                 DIAG("msc: no drive found behind hub\n");
                 enter_failed();
                 return;
