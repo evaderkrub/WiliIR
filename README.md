@@ -114,8 +114,9 @@ convention from day one and have been harvested into it as `bsp/ir/` and
 ## License
 
 MIT — see [LICENSE](LICENSE). Vendored third-party components (LVGL, FatFs,
-SEGGER RTT) keep their own permissive licenses, noted in the LICENSE file
-and in the vendored file headers.
+SEGGER RTT) keep their own permissive licenses, listed in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and in the vendored file
+headers.
 
 ## ⚠️ Responsible use
 
