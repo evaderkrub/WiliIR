@@ -27,7 +27,7 @@ static bool s_buttons_mode;
 static bool s_was_mounted;
 static uint32_t s_page;
 // ~13 KB, single instance: parked in PSRAM (PSRAM_DB_LISTING_OFF), not SRAM.
-static db_listing_t *const s_list = (db_listing_t *)(PSRAM_BASE + PSRAM_DB_LISTING_OFF);
+static db_listing_t *const s_list = (db_listing_t *)(WILIIR_PSRAM_WORK_BASE + PSRAM_DB_LISTING_OFF);
 static db_buttons_t s_btns;
 static ir_file_entry_t s_entry;   // ~2.3 KB scratch for taps
 

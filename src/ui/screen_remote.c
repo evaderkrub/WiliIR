@@ -1,5 +1,5 @@
 // src/ui/screen_remote.c — universal remotes. A remote is a plain .ir file
-// in 0:/remotes; entry order = grid order (left-to-right, top-to-bottom,
+// under /appdata/wiliir/remotes; entry order = grid order,
 // 12 per page) — no layout sidecar. Play mode taps transmit; EDIT mode
 // taps open rename/reassign/delete; ADD and REASSIGN park a target in
 // app/assign and ride the DB browser's long-press.

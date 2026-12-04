@@ -34,11 +34,11 @@ extraction contract (`src/ir/` → `wilibsp/bsp/ir/`, `src/usb/` →
   entry→timings resolver) + `app/ir_sender.c` (polled, settings-aware TX
   with repeats).
 - `src/app/` — app glue: `settings`/`settings_store` (TX carrier + repeat
-  prefs, `0:/wiliir.cfg`), `ir_sender`, `led_flash` (WS2812 activity blip),
+  prefs, `/appdata/wiliir/wiliir.cfg`), `ir_sender`, `led_flash` (WS2812 activity blip),
   `assign` (pending assign-to-remote target).
 - `src/remote/` — user-built universal remotes: `remote_model` (pure
   stream-rewrite: delete/rename/replace) + `remote_store`
-  (`0:/remotes/*.ir` list/create/append/modify, FatFs).
+  (`/appdata/wiliir/remotes/*.ir` list/create/append/modify, FatFs).
 - `src/ui/` — LVGL v9 nav shell: Home, DB Browser, Learn (live capture +
   PSRAM signal trace + replay/save/assign), Remote (universal-remote grid),
   Settings screens, plus shared `ui_common` helpers.
@@ -95,3 +95,4 @@ to **32,936 B (~32 KiB)** (measured via `arm-none-eabi-size -A wiliir.elf`:
 LVGL widgets, remote builder screens); don't assume this margin holds, and
 don't move anything DMA-fed into PSRAM (only CPU-accessed scratch is safe
 there).
+Read and follow the repository's [AGENTS.md](AGENTS.md) before making changes.

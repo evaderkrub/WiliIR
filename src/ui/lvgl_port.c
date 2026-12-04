@@ -131,3 +131,11 @@ void lvgl_port_run(void)
 {
     lv_timer_handler();
 }
+
+void lvgl_port_redraw(void)
+{
+    /* The screen root spans the complete panel; invalidating it causes LVGL
+       to redraw its retained object tree rather than restoring a stale pixel
+       snapshot after the direct-drawn About modal is released. */
+    if (g_disp) lv_obj_invalidate(lv_screen_active());
+}

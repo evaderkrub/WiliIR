@@ -1,10 +1,9 @@
 // src/main.c — WiliIR: boots board + LVGL, runs the nav shell (home/browser).
 // Live-decode loop + loopback self-test double as the DB browser's own
 // end-to-end verifier (Task 7).
-#include "platform/board.h"
+#include "fw2.h"
 #include "platform/diag.h"
-#include "platform/psram.h"
-#include "display/st7796.h"
+#include "platform/psram_layout.h"
 #include "ui/lvgl_port.h"
 #include "ir/ir_capture.h"
 #include "ir/ir_decode.h"
@@ -26,7 +25,10 @@
 // One encode -> TX -> capture -> decode round-trip per protocol, at boot.
 // The on-board TSOP sees the on-board TX LED; a saturating receiver this
 // close may stretch marks — decoder tolerance (30%+60us) absorbs it.
-#define IR_SELFTEST 1
+/* The transmitter/capture round-trip is a bench diagnostic, not application
+ * startup.  A failed protocol transfer can block before the UI loop ever
+ * services touch or AgentIO. */
+#define IR_SELFTEST 0
 #if IR_SELFTEST
 static void ir_selftest(void) {
     static const ir_message_t cases[] = {
@@ -56,6 +58,7 @@ static void ir_selftest(void) {
         bool got_frame = false;
         absolute_time_t deadline = make_timeout_time_ms(500);
         while (!time_reached(deadline)) {
+            fw2_app_recovery_task();
             if (ir_capture_poll(&frame)) { got_frame = true; break; }
             sleep_ms(1);
         }
@@ -83,10 +86,23 @@ static void ir_selftest(void) {
 
 int main(void) {
     board_init();
+    fw2_app_recovery_init();
     size_t psram_bytes = psram_init();
+    if (!psram_layout_available()) {
+        DIAG("psram: image overlaps fixed work region\n");
+        while (true) {
+            fw2_app_recovery_task();
+            sleep_ms(10);
+        }
+    }
     DIAG("psram: %u KiB, selftest %s\n", (unsigned)(psram_bytes / 1024u),
          (psram_bytes && psram_selftest(64u * 1024u)) ? "PASS" : "FAIL");
     st7796_init();
+    agentio_init();
+    // WiliIR is a retained LVGL UI.  On PAGE release it must repaint its
+    // object tree, not restore the BSP's raw LCD snapshot.
+    fw2_app_about_use_lcd_restore(lvgl_port_redraw);
+    st7796_fill_screen(0x0000);
     lv_init();
     lvgl_port_init();
     screen_home_create();
@@ -109,6 +125,8 @@ int main(void) {
     ir_message_t all[4];
     bool cfg_tried = false;
     while (true) {
+        fw2_app_recovery_task();
+        agentio_task();
         lvgl_port_run();
         usb_store_task();
         ir_sender_poll();

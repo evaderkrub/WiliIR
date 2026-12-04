@@ -20,6 +20,7 @@
 #include "usb/usb_store.h"
 #include "ir_file_write.h"
 #include "db/db_index.h"
+#include "ff.h"
 #include "display/st7796.h"
 #include "platform/psram.h"
 #include "platform/psram_layout.h"
@@ -36,7 +37,7 @@
 #define TRACE_FG 0xE007u
 #define TRACE_BG 0x0000u
 
-static uint16_t *const s_fb = (uint16_t *)(PSRAM_BASE + PSRAM_LEARN_TRACE_OFF);   // TRACE_W*TRACE_H px
+static uint16_t *const s_fb = (uint16_t *)(WILIIR_PSRAM_WORK_BASE + PSRAM_LEARN_TRACE_OFF);   // TRACE_W*TRACE_H px
 
 static ir_frame_t   s_frame;      // last capture (static: 2 KB)
 static ir_message_t s_msgs[4];
@@ -152,7 +153,7 @@ static lv_obj_t *action_button(lv_obj_t *scr, lv_align_t align,
 }
 
 /* ---- SAVE / entry building ---- */
-#define LEARNED_PATH "0:/learned.ir"
+#define LEARNED_PATH WILIIR_DATA_DIR "/learned.ir"
 
 // Build the entry to persist. pick = the decode to save, NULL = RAW.
 static void build_entry(const ir_message_t *pick, ir_file_entry_t *out) {
@@ -227,7 +228,13 @@ static void entry_pick(void (*done)(const ir_message_t *)) {
 static void save_commit(const ir_message_t *pick) {
     static ir_file_entry_t entry;
     build_entry(pick, &entry);
-    bool ok = ir_file_append(LEARNED_PATH, &entry);
+    FRESULT fr = f_mkdir("0:/appdata");
+    bool ok = fr == FR_OK || fr == FR_EXIST;
+    if (ok) {
+        fr = f_mkdir(WILIIR_DATA_DIR);
+        ok = fr == FR_OK || fr == FR_EXIST;
+    }
+    if (ok) ok = ir_file_append(LEARNED_PATH, &entry);
     char msg[64];
     snprintf(msg, sizeof msg, "%s  %s", ok ? "Saved" : "Save failed", entry.name);
     toast_show(msg);

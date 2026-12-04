@@ -84,7 +84,7 @@ prints `selftest: 10/10 protocols round-tripped`) and starts the live-decode
 loop: every IR frame that hits the receiver is decoded and printed, whatever
 screen you're on.
 
-Settings (default carrier, repeat count) persist to `wiliir.cfg` on the
+Settings (default carrier, repeat count) persist to `appdata/wiliir/wiliir.cfg` on the
 drive. Learned captures append to `learned.ir`; remotes live under
 `remotes/`. All of it is plain Flipper `.ir` text — files round-trip with a
 Flipper and with the community IRDB.

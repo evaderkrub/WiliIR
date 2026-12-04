@@ -2,8 +2,8 @@
 #include "usb_core.h"
 #include "usb_hub.h"
 #include "usb_parse.h"
+#include "platform/diag.h"
 #include <string.h>
-#include <stdio.h>
 #include "pico/stdlib.h"
 
 typedef enum { ST_DISCONNECTED, ST_READY, ST_FAILED } msc_state_t;
@@ -166,7 +166,7 @@ void usb_msc_task(void) {
         usb_device_t dev;
         hcd_result_t er = core_enumerate(1, &dev);
         if (er != HCD_OK) {
-            printf("msc: enumeration failed (%d)\n", (int)er);
+            DIAG("msc: enumeration failed (%d)\n", (int)er);
             enter_failed();
             return;
         }
@@ -175,12 +175,16 @@ void usb_msc_task(void) {
             // Hub passthrough (Task 10): find a drive on a hub port,
             // reset it, enumerate it at address 2.
             if (usb_hub_attach(&dev) != HCD_OK) {
-                printf("msc: hub attach failed\n");
+                DIAG("msc: hub attach failed\n");
                 enter_failed();
                 return;
             }
-            if (usb_hub_wait_drive(&drive, 5000) != HCD_OK) {
-                printf("msc: no drive found behind hub\n");
+            /* Scan the hub once and yield back to the UI.  The previous
+             * five-second wait ran inside usb_store_task() on the UI thread,
+             * making touch appear dead whenever no USB drive was attached.
+             * ST_FAILED already schedules another scan after two seconds. */
+            if (usb_hub_wait_drive(&drive, 1) != HCD_OK) {
+                DIAG("msc: no drive found behind hub\n");
                 enter_failed();
                 return;
             }
@@ -189,7 +193,7 @@ void usb_msc_task(void) {
             drive = dev;
             via_hub = false;
         } else {
-            printf("msc: device %04x:%04x is neither MSC nor hub\n", dev.vid, dev.pid);
+            DIAG("msc: device %04x:%04x is neither MSC nor hub\n", dev.vid, dev.pid);
             enter_failed();
             return;
         }
@@ -198,8 +202,8 @@ void usb_msc_task(void) {
         if (br == MSC_OK) {
             state = ST_READY;
         } else {
-            printf("msc: scsi bring-up failed (%d), sense=%06lx\n",
-                   (int)br, (unsigned long)last_sense);
+            DIAG("msc: scsi bring-up failed (%d), sense=%06x\n",
+                   (int)br, (unsigned)last_sense);
             enter_failed();
         }
         return;

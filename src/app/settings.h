@@ -1,6 +1,6 @@
 // src/app/settings.h – app-wide TX preferences: default carrier + repeat.
 // Pure state + text round-trip (settings.c, host-testable); FatFs load/save
-// of 0:/wiliir.cfg (settings_store.c). TX duty is fixed at 33% by the ir_tx
+// under /appdata/wiliir (settings_store.c). TX duty is fixed at 33% by the ir_tx
 // PIO program – deliberately not a setting (the .ir parser ignores
 // duty_cycle: for the same reason).
 #ifndef APP_SETTINGS_H
@@ -8,7 +8,8 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#define SETTINGS_PATH       "0:/wiliir.cfg"
+#define WILIIR_DATA_DIR     "0:/appdata/wiliir"
+#define SETTINGS_PATH       WILIIR_DATA_DIR "/wiliir.cfg"
 #define SETTINGS_REPEAT_MAX 5u
 
 void     settings_init(void);                 // defaults: 38000 Hz, repeat 1
